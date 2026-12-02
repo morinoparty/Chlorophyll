@@ -15,13 +15,13 @@ const toggleStyle = css({
     height: "9",
     paddingX: "3.5",
     borderRadius: "full",
-    bg: "colorPalette.surface.subtle",
+    bg: "colorPalette.surface",
     fontSize: "sm",
     fontWeight: "bold",
     color: "colorPalette.fg",
     cursor: "pointer",
     transition: "colors",
-    _hover: { bg: "colorPalette.surface" },
+    _hover: { bg: "colorPalette.surface.muted" },
 });
 
 const dotStyle = css({

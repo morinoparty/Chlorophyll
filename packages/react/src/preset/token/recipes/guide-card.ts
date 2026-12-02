@@ -23,13 +23,13 @@ export const guideCard = defineSlotRecipe({
             transitionDuration: "normal",
             transitionTimingFunction: "easeInOut",
             // リンクとして使われるカードなので、hover / active で面に色を差して反応を返す。
-            // 白からいきなり surface(step3)まで濃くすると主張が強いので、
-            // hover は surface.subtle(step2)のごく淡い色に留め、押し込んだ active で 1 段濃くする
+            // 白からいきなり surface.muted(step3)まで濃くすると主張が強いので、
+            // hover は surface(step2)のごく淡い色に留め、押し込んだ active で 1 段濃くする
             _hover: {
-                bg: "colorPalette.surface.subtle",
+                bg: "colorPalette.surface",
             },
             _active: {
-                bg: "colorPalette.surface",
+                bg: "colorPalette.surface.muted",
             },
         },
         image: {

@@ -41,10 +41,10 @@ export const iconButton = defineRecipe({
             ghost: {
                 bg: "transparent",
                 // アイコンは意味のある非テキスト要素なので Lc 45 以上を目安にする
-                // (colorPalette.fg の計測値: 白 Lc 82.1 / colorPalette.bg(mori) Lc 73.8 / colorPalette.surface Lc 74.6)
+                // (colorPalette.fg の計測値: 白 Lc 82.1 / colorPalette.bg(mori) Lc 73.8 / colorPalette.surface.muted Lc 74.6)
                 color: "colorPalette.fg",
                 [enabledHover]: {
-                    bg: "colorPalette.surface",
+                    bg: "colorPalette.surface.muted",
                 },
                 [enabledActive]: {
                     bg: "colorPalette.surface.hover",
@@ -67,7 +67,7 @@ export const iconButton = defineRecipe({
                     borderColor: "border.interactive",
                 },
                 [enabledActive]: {
-                    bg: "colorPalette.surface",
+                    bg: "colorPalette.surface.muted",
                 },
                 _disabled: {
                     bg: "bg.panel",

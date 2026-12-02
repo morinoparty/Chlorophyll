@@ -44,19 +44,19 @@ export const global = defineSemanticTokens.colors({
         disabled: {
             value: "{colors.gray.4}",
         },
-        // ステータス面(アラートやバナーの地色)。各パレットの surface(step3)を指す。
+        // ステータス面(アラートやバナーの地色)。各パレットの surface.muted(step3)を指す。
         // 文字色は同名の fg.* を組み合わせる(例: bg.error + fg.error。計測値: red.fg on red.3 Lc 73.1)
         error: {
-            value: "{colors.red.surface}",
+            value: "{colors.red.surface.muted}",
         },
         warning: {
-            value: "{colors.yellow.surface}",
+            value: "{colors.yellow.surface.muted}",
         },
         success: {
-            value: "{colors.mori.surface}",
+            value: "{colors.mori.surface.muted}",
         },
         info: {
-            value: "{colors.blue.surface}",
+            value: "{colors.blue.surface.muted}",
         },
     },
     // Foreground tokens

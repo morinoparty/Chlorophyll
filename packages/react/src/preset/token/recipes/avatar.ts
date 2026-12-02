@@ -17,10 +17,10 @@ export const avatar = defineSlotRecipe({
             flexShrink: 0,
             overflow: "hidden",
             verticalAlign: "middle",
-            // 画像が無い(読み込み中・失敗)ときの面。パレットの色味をごく薄く帯びた surface にして、
+            // 画像が無い(読み込み中・失敗)ときの面。パレットの色味を帯びた surface.muted にして、
             // 頭文字が「この人を表すラベル」であることを伝える。
             // 面と周囲の境界は装飾なので Lc は求めない(人物の識別は頭文字・画像・alt が担う)
-            bg: "colorPalette.surface",
+            bg: "colorPalette.surface.muted",
             // 長い名前でも頭文字以外がはみ出さないよう 1 行に固定する
             whiteSpace: "nowrap",
             userSelect: "none",
@@ -34,7 +34,7 @@ export const avatar = defineSlotRecipe({
         },
         fallback: {
             // 頭文字は短いラベルなので太めにして小さいサイズでも読めるようにする。
-            // colorPalette.fg on colorPalette.surface(mori.3) の計測値: Lc 74.6(白地の上では Lc 82.1)。
+            // colorPalette.fg on colorPalette.surface.muted(mori.3) の計測値: Lc 74.6(白地の上では Lc 82.1)。
             // 必要な Lc は文字サイズで決まる(Storybook の APCA silver チェック、weight 600 の表):
             //   md 16px → Lc 70 / lg 18px → Lc 60 / xl 20px → Lc 60 で、いずれも満たす。
             //   xs 10px / sm 12px は表に適合値が無く(14px 未満は不可)、どの色でも満たせない。

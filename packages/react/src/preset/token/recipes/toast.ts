@@ -68,10 +68,10 @@ export const toast = defineSlotRecipe({
             // toast の面は bg.panel(白)。参考として各パレットの colorPalette.bg に置いた値も併記する
             // (計測値 白 / bg: blue.9 58.2 / 49.7、mori.9 73.7 / 65.5、red.9 65.0 / 56.3、gray.9 60.4 / 56.8、
             //  yellow.11 73.2 / 65.4)。
-            // yellow は step9 が明るすぎるため、パレット側の fg.icon で step11 に差し替えてある。
+            // yellow は step9 が明るすぎるため、パレット側の fg.accent で step11 に差し替えてある。
             // indicator 自身の data-type ではなくパレットに紐づけることで、Indicator に type を渡し忘れても
             // root が切り替えた colorPalette に正しく追従する
-            color: "colorPalette.fg.icon",
+            color: "colorPalette.fg.accent",
             // 20px = sizes.5
             "& :where(svg)": {
                 width: "5",
@@ -140,7 +140,7 @@ export const toast = defineSlotRecipe({
             transitionDuration: "fast",
             transitionTimingFunction: "easeInOut",
             _hover: {
-                bg: "colorPalette.surface",
+                bg: "colorPalette.surface.muted",
             },
             _focusVisible: focusRing,
         },
@@ -170,7 +170,7 @@ export const toast = defineSlotRecipe({
                 height: "4",
             },
             _hover: {
-                bg: "colorPalette.surface",
+                bg: "colorPalette.surface.muted",
                 color: "colorPalette.fg",
             },
             _focusVisible: focusRing,

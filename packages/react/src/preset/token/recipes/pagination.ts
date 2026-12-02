@@ -33,7 +33,7 @@ const control = {
     // 現在ページ(data-selected)と無効状態には hover を効かせない。
     // _selected と :hover は詳細度が同じため、hover 側を明示的に除外しないと現在ページが塗り替わる
     "&:not([data-selected]):not(:disabled):not([data-disabled]):hover": {
-        bg: "colorPalette.surface",
+        bg: "colorPalette.surface.muted",
         color: "colorPalette.fg",
     },
     // フォーカスリングは outline のロングハンドで明示する。outline: "none" のショートハンドは

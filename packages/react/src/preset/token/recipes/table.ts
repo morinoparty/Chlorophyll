@@ -9,18 +9,20 @@ const rowStateStyles = {
     // hover の地色は本文の行にだけ付ける(見出し行・フッター行は反応させない)。
     // 中立な gray ではなく colorPalette に追従させ、表全体をブランドカラーの側に寄せる。
     // 面の濃さは step2(見出し行・縞) < step3(hover) < step4(選択) < step5(選択+hover) の順で、
-    // 縞の上に重なっても一段濃くなるよう surface(step3)を使う。
+    // 縞の上に重なっても一段濃くなるよう surface.muted(step3)を使う。
     // 本文(fg)とのコントラストは APCA で mori Lc 95.9 / gray Lc 94.6(本文の目安 Lc 75 以上)
     "tbody > &:hover": {
-        bg: "colorPalette.surface",
+        bg: "colorPalette.surface.muted",
     },
     // 選択中の行。利用側が data-state="selected" を付けると hover より一段濃い色で塗る。
     // hover のセレクタ(tbody > &:hover)より詳細度が低いと hover で消えてしまうため、
     // hover 時の色も明示して選択状態を優先させる。
     // 本文とのコントラストは APCA で選択 mori Lc 91.2 / gray Lc 89.9、
     // 選択+hover は mori Lc 85.4 / gray Lc 85.8
+    // 選択は操作中の状態ではなく、まわりより一段沈めた面なので surface.emphasized(step4)を使う。
+    // 選択+hover はそれより濃い面のロールが無いため、押下と同じ surface.active(step5)で一段濃くする
     '&[data-state="selected"]': {
-        bg: "colorPalette.surface.hover",
+        bg: "colorPalette.surface.emphasized",
     },
     '&[data-state="selected"]:hover': {
         bg: "colorPalette.surface.active",
@@ -64,10 +66,10 @@ export const table = defineSlotRecipe({
         },
         header: {
             // 見出し行はごく薄い地色と下線で本文と区切る。
-            // 中立な gray ではなく colorPalette に追従させ、白いパネルに埋もれず hover(surface)ともぶつからない
-            // surface.subtle(step2)を使う。
+            // 中立な gray ではなく colorPalette に追従させ、白いパネルに埋もれず hover(surface.muted)ともぶつからない
+            // surface(step2)を使う。
             // 見出し文字(fg.muted)とのコントラストは APCA で mori Lc 76.6 / gray Lc 76.2(本文の目安 Lc 75 以上)
-            bg: "colorPalette.surface.subtle",
+            bg: "colorPalette.surface",
             borderBottomWidth: "1px",
             borderBottomStyle: "solid",
             borderBottomColor: "border.subtle",
@@ -82,7 +84,7 @@ export const table = defineSlotRecipe({
         footer: {
             // 合計行などを置く場所。上線と薄い地色で本文と区切り、やや太字で読ませる。
             // 地色は見出し行と揃えて表の上下を同じトーンで挟む
-            bg: "colorPalette.surface.subtle",
+            bg: "colorPalette.surface",
             borderTopWidth: "1px",
             borderTopStyle: "solid",
             borderTopColor: "border.subtle",
@@ -180,8 +182,8 @@ export const table = defineSlotRecipe({
                 body: {
                     // :where() で詳細度を 0 にし、同じレイヤーにある row の hover / 選択色が必ず勝つようにする
                     "& > tr:where(:nth-of-type(even))": {
-                        // 縞も見出し行と同じ surface.subtle(step2)。hover(surface = step3)が必ず一段濃くなる
-                        bg: "colorPalette.surface.subtle",
+                        // 縞も見出し行と同じ surface(step2)。hover(surface.muted = step3)が必ず一段濃くなる
+                        bg: "colorPalette.surface",
                     },
                 },
                 // 縞の地色と同じレイヤー(variant)に hover / 選択色を再宣言して、縞に負けないようにする

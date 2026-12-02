@@ -140,13 +140,13 @@ export const timeline = defineSlotRecipe({
             subtle: {},
             // 本文を地色より一段明るい面に載せ、1 件ずつ区切って見せる。
             // 白いパネル + 枠線だとページの地色(colorPalette.bg)の上で箱っぽく強調されすぎるため、
-            // 枠線を付けず、bg より一段明るい surface.subtle(step2)の低コントラストな面で区切る。
+            // 枠線を付けず、bg より一段明るい surface(step2)の低コントラストな面で区切る。
             // API 互換のため variant 名は outline のまま据え置く
             // (面の上の文字の計測値: colorPalette.fg Lc 78.8 / colorPalette.fg.muted Lc 76.6(mori)。
             // 面と地色の差は Lc 0.0 で、区切りは輪郭ではなく面の明度差で淡く見せる)
             outline: {
                 content: {
-                    bg: "colorPalette.surface.subtle",
+                    bg: "colorPalette.surface",
                     borderRadius: "panel",
                 },
             },

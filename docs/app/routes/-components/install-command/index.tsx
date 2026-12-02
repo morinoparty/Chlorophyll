@@ -16,7 +16,7 @@ const installStyles = sva({
             paddingRight: "1.5",
             paddingY: "1.5",
             borderRadius: "l2",
-            bg: "colorPalette.surface.subtle",
+            bg: "colorPalette.surface",
             borderWidth: "1",
             borderColor: "border",
             fontFamily: "mono",

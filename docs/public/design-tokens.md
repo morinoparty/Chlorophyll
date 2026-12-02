@@ -26,10 +26,10 @@
 | `bg.panel` | `var(--mpc-colors-bg-panel)` | `white` | 白背景が必要なパネル面 |
 | `bg.panel.hover` | `var(--mpc-colors-bg-panel-hover)` | `gray.1` | 白いパネル状コントロールのホバー背景 |
 | `bg.disabled` | `var(--mpc-colors-bg-disabled)` | `gray.4` | disabled コントロールの背景色 |
-| `bg.error` | `var(--mpc-colors-bg-error)` | `red.surface` | エラー状態のアラート/バナーの地色（fg.error と組み合わせる） |
-| `bg.warning` | `var(--mpc-colors-bg-warning)` | `yellow.surface` | 警告状態のアラート/バナーの地色（fg.warning と組み合わせる） |
-| `bg.success` | `var(--mpc-colors-bg-success)` | `mori.surface` | 成功状態のアラート/バナーの地色（fg.success と組み合わせる） |
-| `bg.info` | `var(--mpc-colors-bg-info)` | `blue.surface` | 情報状態のアラート/バナーの地色（fg.info と組み合わせる） |
+| `bg.error` | `var(--mpc-colors-bg-error)` | `red.surface.muted` | エラー状態のアラート/バナーの地色（fg.error と組み合わせる） |
+| `bg.warning` | `var(--mpc-colors-bg-warning)` | `yellow.surface.muted` | 警告状態のアラート/バナーの地色（fg.warning と組み合わせる） |
+| `bg.success` | `var(--mpc-colors-bg-success)` | `mori.surface.muted` | 成功状態のアラート/バナーの地色（fg.success と組み合わせる） |
+| `bg.info` | `var(--mpc-colors-bg-info)` | `blue.surface.muted` | 情報状態のアラート/バナーの地色（fg.info と組み合わせる） |
 | `fg` | `var(--mpc-colors-fg)` | `gray.12` | 標準テキスト色 |
 | `fg.muted` | `var(--mpc-colors-fg-muted)` | `gray.11` | 控えめなテキスト色 |
 | `fg.subtle` | `var(--mpc-colors-fg-subtle)` | `gray.11` | さらに控えめなテキスト色 |
@@ -52,19 +52,21 @@
 | --- | --- | --- | --- |
 | `{brand}.bg` | `var(--mpc-colors-{brand}-bg)` | `{brand}.3 × gray.3 50%` | ページの地色（白いパネルを浮かせる沈んだ背景） |
 | `{brand}.bg.subtle` | `var(--mpc-colors-{brand}-bg-subtle)` | `{brand}.1` | bg より淡い背景色 |
-| `{brand}.surface.subtle` | `var(--mpc-colors-{brand}-surface-subtle)` | `{brand}.2` | 白いパネルの上にごく薄く色を差す面（表の見出し行・縞・カードの hover） |
-| `{brand}.surface` | `var(--mpc-colors-{brand}-surface)` | `{brand}.3` | カード等の表面色 |
-| `{brand}.surface.hover` | `var(--mpc-colors-{brand}-surface-hover)` | `{brand}.4` | surface のホバー色 |
-| `{brand}.surface.active` | `var(--mpc-colors-{brand}-surface-active)` | `{brand}.5` | surface のアクティブ色 |
+| `{brand}.surface` | `var(--mpc-colors-{brand}-surface)` | `{brand}.2` | ページの地色の上に置くカード・タイルの面。白いパネル上では見出し行・縞・カードの hover |
+| `{brand}.surface.muted` | `var(--mpc-colors-{brand}-surface-muted)` | `{brand}.3` | 一段強い面（チップ、選択中・ハイライト中の項目、Badge の塗り） |
+| `{brand}.surface.emphasized` | `var(--mpc-colors-{brand}-surface-emphasized)` | `{brand}.4` | 操作に反応しない沈んだ面（Skeleton、プログレスのトラック、表の選択行） |
+| `{brand}.surface.hover` | `var(--mpc-colors-{brand}-surface-hover)` | `{brand}.4` | 操作できる面のホバー色 |
+| `{brand}.surface.active` | `var(--mpc-colors-{brand}-surface-active)` | `{brand}.5` | 操作できる面の押下色 |
 | `{brand}.border.subtle` | `var(--mpc-colors-{brand}-border-subtle)` | `{brand}.4` | brand 用の最も控えめなボーダー |
 | `{brand}.border.muted` | `var(--mpc-colors-{brand}-border-muted)` | `{brand}.5` | brand 用の控えめなボーダー |
 | `{brand}.border` | `var(--mpc-colors-{brand}-border)` | `{brand}.6` | brand 用ボーダー色（非インタラクティブ要素） |
 | `{brand}.border.interactive` | `var(--mpc-colors-{brand}-border-interactive)` | `{brand}.7` | brand 用のインタラクティブ要素のボーダー |
 | `{brand}.border.emphasized` | `var(--mpc-colors-{brand}-border-emphasized)` | `{brand}.8` | brand 用の強調ボーダー |
+| `{brand}.border.accent` | `var(--mpc-colors-{brand}-border-accent)` | `{brand}.9` | brand の色そのもので描く強調ボーダー（選択中のマーカーの縁、focus-within など） |
 | `{brand}.fg` | `var(--mpc-colors-{brand}-fg)` | `{brand}.12 × {brand}.11 70%` | 標準テキスト色 |
 | `{brand}.fg.muted` | `var(--mpc-colors-{brand}-fg-muted)` | `gray.11` | 控えめなテキスト色 |
 | `{brand}.fg.subtle` | `var(--mpc-colors-{brand}-fg-subtle)` | `{brand}.11` | さらに控えめなテキスト色 |
-| `{brand}.fg.icon` | `var(--mpc-colors-{brand}-fg-icon)` | `{brand}.9` |  |
+| `{brand}.fg.accent` | `var(--mpc-colors-{brand}-fg-accent)` | `{brand}.9` | brand の色そのもので描く文字・アイコン・線 |
 | `{brand}.solid` | `var(--mpc-colors-{brand}-solid)` | `{brand}.9` | アクセントの塗り色（ボタン等） |
 | `{brand}.solid.emphasized` | `var(--mpc-colors-{brand}-solid-emphasized)` | `{brand}.10` | solid の強調色（hover 等） |
 | `{brand}.solid.active` | `var(--mpc-colors-{brand}-solid-active)` | `{brand}.10 × {brand}.12 20%` | solid の押下色（active） |

@@ -28,7 +28,7 @@ export const segmentGroup = defineSlotRecipe({
         control: {
             // 項目と Indicator を並べるトラック。Select の trigger / Input と同じ「フォームコントロール」の面にして、
             // フォームの中で並べたときに同じ種類の部品に見えるようにする。
-            // colorPalette.surface(mori.3 = #e7f6ef)のトラックはページの地色(colorPalette.bg = #ebf3f1)と
+            // colorPalette.surface.muted(mori.3 = #e7f6ef)のトラックはページの地色(colorPalette.bg = #ebf3f1)と
             // ほぼ同じ色で埋もれるため、白い面(bg.panel) + 控えめな枠線で輪郭を出す
             // 項目を等幅に並べる。1fr の列は shrink-to-fit なトラックの中で一番長い項目の幅に揃うため、
             // flex: 1(ブラウザによって最長のラベルがはみ出す)より描画が安定する
@@ -72,7 +72,7 @@ export const segmentGroup = defineSlotRecipe({
             borderRadius: "item",
             // 選択中を伝える唯一の面なので、非テキスト要素の目安 Lc 45 以上を満たす solid で塗る
             // (colorPalette.solid = mori.9 の計測値: 白(bg.panel のトラック) Lc 73.7 / colorPalette.bg(mori) Lc 65.5 /
-            //  colorPalette.surface(mori.3) Lc 66.2。
+            //  colorPalette.surface.muted(mori.3) Lc 66.2。
             //  白い Indicator は mori.3 のトラックに対して Lc 0.0、gray.3 に対しても Lc 7.4 で届かないため採用しない)
             bg: "colorPalette.solid",
             boxShadow: "raised",
@@ -104,7 +104,7 @@ export const segmentGroup = defineSlotRecipe({
             fontWeight: "medium",
             whiteSpace: "nowrap",
             // 未選択の項目は一段引いた文字色で並べる
-            // (colorPalette.fg.muted = gray.11 の計測値: 白 Lc 79.8 / colorPalette.surface(mori.3) Lc 72.3)
+            // (colorPalette.fg.muted = gray.11 の計測値: 白 Lc 79.8 / colorPalette.surface.muted(mori.3) Lc 72.3)
             color: "colorPalette.fg.muted",
             cursor: "pointer",
             userSelect: "none",
@@ -113,10 +113,10 @@ export const segmentGroup = defineSlotRecipe({
             transitionTimingFunction: "easeInOut",
             // 未選択の項目だけ hover で面を薄く差し、押せることを伝える。
             // 選択中は Indicator が下にあるため面を重ねない。disabled / readOnly では hover を効かせない
-            // (hover 中の文字 colorPalette.fg の計測値: colorPalette.surface(mori.3) Lc 74.6。
+            // (hover 中の文字 colorPalette.fg の計測値: colorPalette.surface.muted(mori.3) Lc 74.6。
             //  本文の目安 Lc 75 をわずかに下回るが、選択肢の短いラベルなので補助テキストの目安 Lc 60 で評価している)
             "&:not([data-disabled]):not([data-readonly]):not([data-state=checked]):hover": {
-                bg: "colorPalette.surface",
+                bg: "colorPalette.surface.muted",
                 color: "colorPalette.fg",
             },
             // 選択中の項目は solid の Indicator の上に載るので contrast(白)で読ませる

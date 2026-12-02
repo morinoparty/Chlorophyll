@@ -39,7 +39,7 @@ export const list = defineSlotRecipe({
             transitionTimingFunction: "easeInOut",
             // 押せる行であることを伝えるため hover で淡く背景を敷く
             "&:not(:disabled):not([data-disabled]):hover": {
-                bg: "colorPalette.surface",
+                bg: "colorPalette.surface.muted",
             },
             // フォーカスリングは outline のロングハンドで明示する。outline: "none" のショートハンドは
             // 消費側に borders.none トークンがあると var() に解決されて outline-style が消える(#78)

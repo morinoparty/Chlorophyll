@@ -139,7 +139,7 @@ const wallStyles = sva({
             gap: "4",
             padding: "5",
             borderRadius: "l3",
-            bg: "colorPalette.surface.subtle",
+            bg: "colorPalette.surface",
         },
         cardTitle: {
             fontSize: "md",
@@ -172,7 +172,7 @@ const wallStyles = sva({
             height: "11",
             paddingX: "3.5",
             borderRadius: "full",
-            bg: "colorPalette.surface.subtle",
+            bg: "colorPalette.surface",
         },
         onlineCount: {
             display: "flex",
@@ -219,7 +219,7 @@ const wallStyles = sva({
             gap: "2",
             paddingY: "3",
             borderRadius: "l3",
-            bg: "colorPalette.surface.subtle",
+            bg: "colorPalette.surface",
             cursor: "grab",
         },
         // カードの面をそのまま見せるため、ビューア自身の背景は消す
@@ -356,7 +356,7 @@ const wallStyles = sva({
             height: "11",
             flexShrink: "0",
             borderRadius: "l2",
-            bg: "colorPalette.surface.subtle",
+            bg: "colorPalette.surface",
         },
         shopBody: {
             display: "flex",
@@ -394,7 +394,7 @@ const wallStyles = sva({
             paddingX: "4",
             paddingY: "3",
             borderRadius: "l3",
-            bg: "colorPalette.surface.subtle",
+            bg: "colorPalette.surface",
         },
     },
 });

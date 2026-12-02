@@ -24,8 +24,8 @@ export interface PaletteOverrides {
     contrast?: string;
     /** フォーカスリング。既定は step9。solid が明るいパレット(yellow)は濃いステップに差し替える */
     focusRing?: string;
-    /** パレット色で描くアイコン(fg.icon)。既定は step9。solid が明るいパレット(yellow)は濃いステップに差し替える */
-    icon?: string;
+    /** パレット色で描く文字・アイコン・枠線(fg.accent / border.accent)。既定は step9。solid が明るいパレット(yellow)は濃いステップに差し替える */
+    accent?: string;
 }
 
 // 12 段階スケールのステップ番号
@@ -53,7 +53,7 @@ export const createPalette = (name: PaletteName, overrides: PaletteOverrides = {
             bg: {
                 // ページの地色。白いパネル(bg.panel)が浮いて見えるよう step3 の明度まで沈めつつ、
                 // gray.3 を半分混ぜて彩度を落とす。step3 と明度は同じでも彩度差が残るため、
-                // 同じ step3 を使う surface とは分離したまま沈められる。
+                // 同じ step3 を使う surface.muted とは分離したまま沈められる。
                 // 補間空間は oklab 固定: oklch だと色相が gray の 277.7 に向かって回り青く濁る
                 DEFAULT: {
                     value: overrides.bg ?? `color-mix(in oklab, ${ref(3)}, {colors.gray.3} 50%)`,
@@ -66,19 +66,29 @@ export const createPalette = (name: PaletteName, overrides: PaletteOverrides = {
                 },
             },
 
-            // Surface: カードやリストなどコンポーネントの面。subtle → DEFAULT → hover → active の順に一段ずつ濃くなる
+            // Surface: ページの地色(bg)や白いパネル(bg.panel)の上に置く、パレットの色味を帯びた面。
+            // DEFAULT → muted → emphasized の順に一段ずつ濃くなる。hover / active は操作に反応する面の状態
             surface: {
-                // 白いパネルの上にごく薄く色を差す面(表の見出し行、縞、カードの hover など)。
-                // step1 では白に埋もれ、step3(surface)では hover の地色とぶつかるため、その間の step2 を当てる
-                subtle: {
+                // 面の基本(step2)。ページの地色の上に置くカード・タイル・まとまったリストの面や、
+                // 白いパネルの上にごく薄く色を差す面(表の見出し行、縞、カードの hover など)
+                DEFAULT: {
                     value: ref(2),
                 },
-                DEFAULT: {
+                // 一段強い面(step3)。面の中のチップやピル、選択中・ハイライト中の項目、Badge / Avatar の塗りなど、
+                // まわりの面から一段浮かせて区別したい箇所に使う
+                muted: {
                     value: ref(3),
                 },
+                // 操作に反応しない、沈んだ面(step4)。Skeleton の場所取りやプログレスのトラックなど。
+                // 値は hover と同じだが、状態ではなく常に沈んでいる面として使う(グローバルの bg.emphasized と対になる)
+                emphasized: {
+                    value: ref(4),
+                },
+                // 操作できる面の hover
                 hover: {
                     value: ref(4),
                 },
+                // 操作できる面の押下(active)
                 active: {
                     value: ref(5),
                 },
@@ -107,6 +117,11 @@ export const createPalette = (name: PaletteName, overrides: PaletteOverrides = {
                 emphasized: {
                     value: ref(8),
                 },
+                // パレットの色そのもので描く強調枠線(選択中のマーカーの縁、検索欄の focus-within など)。
+                // 非テキスト要素の目安 Lc 45 以上が必要なので fg.accent と同じステップを使う
+                accent: {
+                    value: overrides.accent ?? ref(9),
+                },
             },
 
             // Foreground: bg / surface の上に載せる文字・アイコンの色
@@ -126,12 +141,12 @@ export const createPalette = (name: PaletteName, overrides: PaletteOverrides = {
                 subtle: {
                     value: `color-mix(in oklch, ${ref(11)}, transparent 25%)`,
                 },
-                // 状態を表すアイコンなど、パレットの色味そのもので描く非テキスト要素の色。
+                // パレットの色味そのもので描く文字・アイコン・線(強調ラベル、状態アイコン、路線図の線など)。
                 // 非テキスト要素の目安 Lc 45 以上を白(bg.panel)と colorPalette.bg の両方で満たすステップを使う
                 // (計測値は各パレットのファイル参照)。solid(step9)と同じ色で揃えつつ、
-                // step9 が明るすぎるパレットだけ overrides.icon で差し替えられるよう solid とは別ロールにしている
-                icon: {
-                    value: overrides.icon ?? ref(9),
+                // step9 が明るすぎるパレットだけ overrides.accent で差し替えられるよう solid とは別ロールにしている
+                accent: {
+                    value: overrides.accent ?? ref(9),
                 },
             },
 
