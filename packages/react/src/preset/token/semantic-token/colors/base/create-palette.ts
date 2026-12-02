@@ -145,6 +145,9 @@ export const createPalette = (name: PaletteName, overrides: PaletteOverrides = {
                 // 非テキスト要素の目安 Lc 45 以上を白(bg.panel)と colorPalette.bg の両方で満たすステップを使う
                 // (計測値は各パレットのファイル参照)。solid(step9)と同じ色で揃えつつ、
                 // step9 が明るすぎるパレットだけ overrides.accent で差し替えられるよう solid とは別ロールにしている
+                // 文字に使う場合は強調ラベルや数値など太字・大きめの短い文字に限り、本文には使わない
+                // (計測値 mori.9: 白 Lc 73.7 / colorPalette.bg Lc 65.5 / surface(mori.2)Lc 70.4、
+                //  umi.9: 白 Lc 73.1 / bg Lc 65.0 / surface(umi.2)Lc 69.5。本文の目安 Lc 75 には届かない)
                 accent: {
                     value: overrides.accent ?? ref(9),
                 },
