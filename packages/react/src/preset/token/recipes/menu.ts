@@ -74,7 +74,7 @@ export const menu = defineSlotRecipe({
             transitionTimingFunction: "easeInOut",
             // キーボード操作 / ポインター両方で Ark が付与する data-highlighted な行の見た目
             _highlighted: {
-                bg: "colorPalette.surface",
+                bg: "colorPalette.surface.muted",
                 color: "colorPalette.fg",
             },
             _disabled: {
@@ -138,7 +138,7 @@ export const menu = defineSlotRecipe({
                 item: {
                     color: "red.fg",
                     _highlighted: {
-                        bg: "red.surface",
+                        bg: "red.surface.muted",
                         color: "red.fg",
                     },
                 },

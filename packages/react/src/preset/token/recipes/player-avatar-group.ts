@@ -48,13 +48,13 @@ export const playerAvatarGroup = defineSlotRecipe({
             borderRadius: "lg",
             boxShadow: "0 0 0 var(--player-avatar-group-ring-width) var(--player-avatar-group-ring-color)",
             // パレットの色味を薄く帯びた面に、パレットの文字色で「+N」を載せる。
-            // colorPalette.fg on colorPalette.surface(mori.3)の calcAPCA 計測値: Lc 74.6(白地の上では Lc 82.1)。
+            // colorPalette.fg on colorPalette.surface.muted(mori.3)の calcAPCA 計測値: Lc 74.6(白地の上では Lc 82.1)。
             // 必要な Lc は文字サイズで決まる(Storybook の APCA silver チェック、weight 600 の表):
             //   md 16px → Lc 70 / lg 18px → Lc 60 で、いずれも満たす。
             //   sm 12px は表に適合値が無く(14px 未満は不可)どの色でも満たせないが、32px の四角に収まる
             //   文字はこの大きさが限度のため、Avatar の xs / sm と同じく既知の未達として受け入れる
             //   (隠れた人数は role="img" の aria-label が伝える)
-            bg: "colorPalette.surface",
+            bg: "colorPalette.surface.muted",
             color: "colorPalette.fg",
             fontWeight: "semibold",
             lineHeight: "1",

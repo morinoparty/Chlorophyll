@@ -39,7 +39,7 @@ export const card = defineSlotRecipe({
         description: {
             // 本文より一段引いた補助テキスト
             // (colorPalette.fg.muted = gray.11 の計測値: 白 Lc 79.8 / colorPalette.bg.subtle(mori.1) Lc 78.8 /
-            //  hover 時の colorPalette.surface.subtle(mori.2) Lc 76.6。補助テキストの目安 Lc 60 を満たす)
+            //  hover 時の colorPalette.surface(mori.2) Lc 76.6。補助テキストの目安 Lc 60 を満たす)
             color: "colorPalette.fg.muted",
         },
         body: {
@@ -151,13 +151,13 @@ export const card = defineSlotRecipe({
             true: {
                 root: {
                     cursor: "pointer",
-                    // 白からいきなり surface(step3)まで濃くすると主張が強いので、
-                    // hover は surface.subtle(step2)のごく淡い色に留め、押し込んだ active で 1 段濃くする
+                    // 白からいきなり surface.muted(step3)まで濃くすると主張が強いので、
+                    // hover は surface(step2)のごく淡い色に留め、押し込んだ active で 1 段濃くする
                     _hover: {
-                        bg: "colorPalette.surface.subtle",
+                        bg: "colorPalette.surface",
                     },
                     _active: {
-                        bg: "colorPalette.surface",
+                        bg: "colorPalette.surface.muted",
                     },
                     // キーボード操作時のフォーカスリング。outline-style が消えないようロングハンドで指定する(#78)
                     // (colorPalette.focus.ring = mori.9 の計測値: 白 Lc 73.7 / colorPalette.bg(mori) Lc 65.5)

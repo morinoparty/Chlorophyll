@@ -180,7 +180,7 @@ export const tabs = defineSlotRecipe({
                     },
                     borderRadius: "item",
                     "&:not([data-selected]):not(:disabled):not([data-disabled]):hover": {
-                        bg: "colorPalette.surface",
+                        bg: "colorPalette.surface.muted",
                     },
                     // 選択中のタブは solid で塗る。塗りは意味のある非テキスト要素なので Lc 45 以上を満たす
                     // (colorPalette.solid = mori.9 の計測値: 白 Lc 73.7 / colorPalette.bg(mori) Lc 65.5)。

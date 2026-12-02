@@ -129,13 +129,15 @@ export function formatCSS(specs: SpecData, options: CSSOptions = {}): string {
         const semanticNames = [
             "bg",
             "bg-subtle",
-            "surface-subtle",
             "surface",
+            "surface-muted",
+            "surface-emphasized",
             "surface-hover",
             "surface-active",
             "fg",
             "fg-subtle",
             "fg-muted",
+            "fg-accent",
             "solid",
             "solid-emphasized",
             "solid-active",
@@ -145,6 +147,7 @@ export function formatCSS(specs: SpecData, options: CSSOptions = {}): string {
             "border",
             "border-interactive",
             "border-emphasized",
+            "border-accent",
             "focus-ring",
         ];
 

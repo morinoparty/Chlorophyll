@@ -156,7 +156,7 @@ export const select = defineSlotRecipe({
                 height: "1em",
             },
             _hover: {
-                bg: "colorPalette.surface",
+                bg: "colorPalette.surface.muted",
                 color: "colorPalette.fg",
             },
             _focusVisible: focusRing,
@@ -233,7 +233,7 @@ export const select = defineSlotRecipe({
             transitionTimingFunction: "easeInOut",
             // キーボード操作 / ポインター両方で Ark が付与する data-highlighted な行の見た目
             _highlighted: {
-                bg: "colorPalette.surface",
+                bg: "colorPalette.surface.muted",
             },
             // 選択中の項目(data-state=checked)はブランド色で強調する
             _checked: {

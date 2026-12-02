@@ -116,7 +116,7 @@ export const button = defineRecipe({
                 color: "colorPalette.fg.muted",
                 boxShadow: "none",
                 "&:not(:disabled):not([data-disabled]):hover": {
-                    bg: "colorPalette.surface",
+                    bg: "colorPalette.surface.muted",
                     color: "colorPalette.fg",
                 },
                 _focusVisible: focusRing,

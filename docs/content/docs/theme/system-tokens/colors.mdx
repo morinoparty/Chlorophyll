@@ -17,7 +17,7 @@ description: 選択されたカラーパレットに適応するセマンティ�
 
 <SemanticColorGrid role="Background" />
 
-※ ページ全体の地色には colorPalette.bg を使い、その上に置くカードやパネルは bg.panel で浮かせる<br />
+※ ページ全体の地色には colorPalette.bg を使う。その上に置く色付きのカードやタイルは colorPalette.surface、白く浮かせるパネルは bg.panel を使う<br />
 ※ colorPalette.bg.subtle は bg より淡い（step1）。グローバルの bg.subtle は bg より暗い（gray.2）で向きが逆なので混同しない<br />
 ※ アラートやバナーの地色には bg.error / bg.warning / bg.success / bg.info を、同名の fg.* と組み合わせて使う
 
@@ -25,12 +25,13 @@ description: 選択されたカラーパレットに適応するセマンティ�
 
 ### Surface
 
-カードやリストなどコンポーネントの面に使うトークン
+ページの地色や白いパネルの上に置く、パレットの色味を帯びた面のトークン
 
 <SemanticColorGrid role="Surface" />
 
-※ subtle → surface → hover → active の順で一段ずつ濃くする。段階を飛ばさない<br />
-※ 白いパネル（bg.panel）の上にごく薄く色を差す面（表の見出し行や縞、カードの hover）には surface.subtle を使う
+※ surface → surface.muted → surface.emphasized の順で一段ずつ濃くなる<br />
+※ カードやタイルの面、白いパネルの上の見出し行・縞には surface を、その中のチップや選択中の項目には surface.muted を使う<br />
+※ Skeleton やプログレスのトラックなど操作に反応しない沈んだ面には surface.emphasized を、操作できる面の状態には surface.hover / surface.active を使う（値が同じでも hover を状態以外に使わない）
 
 ---
 
@@ -52,6 +53,7 @@ description: 選択されたカラーパレットに適応するセマンティ�
 <SemanticColorGrid role="Foreground" />
 
 ※ fg 系は bg / surface 系の上でのみ使う。solid の上には contrast を、bg.inverted の上には fg.inverted を使う<br />
+※ パレットの色そのもので描く文字・アイコン・線には fg.accent を、枠線には border.accent を使う（solid は塗り専用）<br />
 ※ エラーメッセージなどのステータス文字には fg.error / fg.warning / fg.success / fg.info を使う<br />
 ※ 入力欄や Select のプレースホルダーには fg.placeholder を使う（fg.subtle は半透明で白地の Lc が足りない）
 

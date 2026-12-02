@@ -8,7 +8,7 @@ const FUMADOCS_MAPPINGS: Record<string, string> = {
     // Background colors
     "--color-fd-background": "var(--mpc-colors-color-palette-bg-subtle)",
     "--color-fd-background-muted": "var(--mpc-colors-color-palette-bg)",
-    "--color-fd-secondary": "var(--mpc-colors-color-palette-surface)",
+    "--color-fd-secondary": "var(--mpc-colors-color-palette-surface-muted)",
     "--color-fd-secondary-hover": "var(--mpc-colors-color-palette-surface-hover)",
 
     // Foreground colors
@@ -29,7 +29,7 @@ const FUMADOCS_MAPPINGS: Record<string, string> = {
     "--color-fd-popover-foreground": "var(--mpc-colors-color-palette-fg)",
 
     // Accent
-    "--color-fd-accent": "var(--mpc-colors-color-palette-surface)",
+    "--color-fd-accent": "var(--mpc-colors-color-palette-surface-muted)",
     "--color-fd-accent-foreground": "var(--mpc-colors-color-palette-fg)",
 
     // Ring

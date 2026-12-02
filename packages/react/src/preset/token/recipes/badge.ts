@@ -38,7 +38,7 @@ export const badge = defineRecipe({
             },
             // 淡い背景: 主張を抑えたタグ向け
             subtle: {
-                bg: "colorPalette.surface",
+                bg: "colorPalette.surface.muted",
                 color: "colorPalette.fg",
             },
             // 枠線のみ: 背景を持たせたくない場面向け。Badge の既定の見た目
@@ -50,7 +50,7 @@ export const badge = defineRecipe({
             },
             // 淡い背景 + 枠線: subtle よりも輪郭を出しつつ outline より主張を抑えたい場面向け
             surface: {
-                bg: "colorPalette.surface",
+                bg: "colorPalette.surface.muted",
                 borderWidth: "1px",
                 borderColor: "colorPalette.border",
                 color: "colorPalette.fg",
