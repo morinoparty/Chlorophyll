@@ -33,9 +33,11 @@ const bundleStorybook = (): Plugin => ({
 });
 
 // ヘッダーに出すライブラリのバージョン。リポジトリの package.json の version は据え置きで、
-// リリース時にタグから書き換えて publish するため、ビルド時に npm の latest を取得する。
-// 取得できない(オフラインなど)場合は package.json の値を使う
+// リリース時にタグから書き換えて publish するため、ビルド時に決める。
+// リリースからの deploy では CHLOROPHYLL_VERSION(タグから作る)を使い、npm への publish 完了を待たない。
+// それ以外は npm の latest を取得し、取得できない(オフラインなど)場合は package.json の値を使う
 const resolveLibraryVersion = async (): Promise<string> => {
+    if (process.env.CHLOROPHYLL_VERSION) return process.env.CHLOROPHYLL_VERSION;
     const packageJsonPath = path.resolve(import.meta.dirname, "../packages/react/package.json");
     const fallback = JSON.parse(fs.readFileSync(packageJsonPath, "utf8")).version as string;
     try {

@@ -1,17 +1,19 @@
 # docs (Worker "chlorophyll") を cf で deploy する。
 # Storybook は docs の静的アセットとして /storybook/ 配下に同梱する (docs/vite.config.ts)。
 #
-# build と dry-run を行い、main のときだけ本番 deploy する。
+# GitHub Release を publish したとき (npm への publish と同時) に本番 deploy する。
+# main への merge では deploy しない: docs はリリース済みのライブラリに合わせて更新する。
+# ヘッダーのバージョン表示はリリースのタグから決める (npm への publish 完了を待たずに済むようにする)。
 # 必要な secret (cf CLI 用。Worker には渡さない):
 #   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
 # Worker はアプリ用の secret を持たないので --secrets-file は使わない。
 name: Deploy
 
 on:
+  release:
+    types: [published]
+  # 手動での再 deploy 用。バージョン表示は npm の latest を使う
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 permissions:
   contents: write
@@ -65,13 +67,15 @@ jobs:
       # docs は TanStack Start と判定され、cf build は --mode を受け付けない (Vite のビルドは production を記録する)
       - name: Build docs worker
         working-directory: docs
+        env:
+          # リリースから走ったときはタグ (v2.0.0) をヘッダーのバージョンに使う。手動実行では空になり npm の latest を使う
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
+          export CHLOROPHYLL_VERSION="${RELEASE_TAG#v}"
           pnpm exec cf build
           pnpm exec cf deploy --prebuilt --mode production --dry-run
 
-      # 本番 deploy は main のときだけ
       - name: Deploy docs
-        if: github.ref == 'refs/heads/main'
         working-directory: docs
         run: pnpm exec cf deploy --prebuilt --mode production
         env:
