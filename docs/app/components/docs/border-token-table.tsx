@@ -42,7 +42,7 @@ const tableStyles = sva({
         previewBox: {
             width: "16",
             height: "10",
-            backgroundColor: "colorPalette.bg.subtle",
+            backgroundColor: "colorPalette.surface",
             borderRadius: "sm",
         },
     },

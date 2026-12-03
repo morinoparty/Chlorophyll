@@ -34,7 +34,8 @@ const ROLE_BY_PREFIX: Record<string, SemanticColorRole> = {
 // 人間向けの補足説明。未知のトークンは説明なしでも解決値つきで表示される
 export const TOKEN_DESCRIPTIONS: Record<string, string> = {
     "colorPalette.bg": "ページの地色。白いパネル（bg.panel）を浮かせる沈んだ背景色",
-    "colorPalette.bg.subtle": "bg より淡い背景色（step1）",
+    "colorPalette.bg.secondary":
+        "パレットの色で一面を塗る濃い地色。白抜きの文字を載せる帯やセクションに使う（solid と同じ step9）",
     "colorPalette.surface":
         "ページの地色の上に置くカード・タイルの面。白いパネルの上では見出し行・縞・カードの hover に使う（step2）",
     "colorPalette.surface.muted": "一段強い面。チップ、選択中・ハイライト中の項目、Badge / Avatar の塗り（step3）",
@@ -46,13 +47,12 @@ export const TOKEN_DESCRIPTIONS: Record<string, string> = {
     "colorPalette.solid.active": "塗りつぶし（押下時）。solid.emphasized をさらに一段沈めた色",
     "colorPalette.contrast": "solid の上に載せる文字色",
     "colorPalette.fg": "標準の文字色",
-    "colorPalette.fg.subtle": "控えめな文字色",
+    "colorPalette.fg.subtle": "見出しラベルなど装飾的に一段引かせる半透明の文字色",
+    "colorPalette.fg.secondary": "bg.secondary の上に載せる文字・アイコンの色",
     "colorPalette.fg.muted": "補足テキスト用の文字色",
     "colorPalette.fg.accent": "パレットの色そのもので描く文字・アイコン・線",
     "colorPalette.border": "パレットの色味を帯びた標準の枠線",
     "colorPalette.border.subtle": "パレットの色味を帯びた最も淡い枠線",
-    "colorPalette.border.muted": "パレットの色味を帯びた控えめな枠線",
-    "colorPalette.border.interactive": "パレットの色味を帯びた操作対象の枠線",
     "colorPalette.border.emphasized": "パレットの色味を帯びた強調枠線",
     "colorPalette.border.accent": "パレットの色そのもので描く強調枠線（選択中のマーカーの縁、focus-within など）",
     "colorPalette.focus.ring": "パレットに追従するフォーカスリング",
@@ -62,9 +62,6 @@ export const TOKEN_DESCRIPTIONS: Record<string, string> = {
     "border.interactive": "入力欄など操作対象の枠線",
     "border.emphasized": "強調された枠線",
     "border.error": "エラー状態の枠線",
-    "border.warning": "警告状態の枠線",
-    "border.success": "成功状態の枠線",
-    "border.info": "情報表示の枠線",
     bg: "アプリ全体の背景",
     "bg.subtle": "淡いアプリ背景",
     "bg.muted": "沈んだ背景",
@@ -73,10 +70,6 @@ export const TOKEN_DESCRIPTIONS: Record<string, string> = {
     "bg.panel": "パネルやカードの背景",
     "bg.panel.hover": "白いパネル状のコントロールのホバー背景",
     "bg.disabled": "無効状態のコントロールの背景",
-    "bg.error": "エラー状態のアラートやバナーの地色",
-    "bg.warning": "警告状態のアラートやバナーの地色",
-    "bg.success": "成功状態のアラートやバナーの地色",
-    "bg.info": "情報表示のアラートやバナーの地色",
     fg: "標準の文字色",
     "fg.muted": "補足テキスト用の文字色",
     "fg.subtle": "控えめな文字色",
@@ -84,11 +77,7 @@ export const TOKEN_DESCRIPTIONS: Record<string, string> = {
     "fg.placeholder": "入力欄や Select の未入力時に表示するプレースホルダーの文字色",
     "fg.disabled": "無効状態のコントロールの文字色",
     "fg.error": "エラーメッセージの文字色",
-    "fg.warning": "警告メッセージの文字色",
-    "fg.success": "成功メッセージの文字色",
-    "fg.info": "情報メッセージの文字色",
     overlay: "モーダルのオーバーレイ",
-    "overlay.subtle": "軽い暗転用のオーバーレイ",
     "focus.ring.error": "エラー時のフォーカスリング",
 };
 
@@ -97,6 +86,7 @@ const FG_PAIRED_BG: Record<string, string> = {
     "colorPalette.fg": "var(--mpc-colors-color-palette-bg)",
     "colorPalette.fg.subtle": "var(--mpc-colors-color-palette-bg)",
     "colorPalette.fg.muted": "var(--mpc-colors-color-palette-bg)",
+    "colorPalette.fg.secondary": "var(--mpc-colors-color-palette-bg-secondary)",
     "colorPalette.contrast": "var(--mpc-colors-color-palette-solid)",
     fg: "var(--mpc-colors-bg-panel)",
     "fg.muted": "var(--mpc-colors-bg-panel)",
@@ -104,10 +94,7 @@ const FG_PAIRED_BG: Record<string, string> = {
     "fg.inverted": "var(--mpc-colors-bg-inverted)",
     "fg.placeholder": "var(--mpc-colors-bg-panel)",
     "fg.disabled": "var(--mpc-colors-bg-disabled)",
-    "fg.error": "var(--mpc-colors-bg-error)",
-    "fg.warning": "var(--mpc-colors-bg-warning)",
-    "fg.success": "var(--mpc-colors-bg-success)",
-    "fg.info": "var(--mpc-colors-bg-info)",
+    "fg.error": "var(--mpc-colors-bg-panel)",
 };
 
 export interface DisplayToken {

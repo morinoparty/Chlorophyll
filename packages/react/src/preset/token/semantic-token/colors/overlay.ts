@@ -10,9 +10,5 @@ export const overlay = defineSemanticTokens.colors({
         DEFAULT: {
             value: "rgba(0, 0, 0, 0.4)",
         },
-        // 微妙なオーバーレイ（軽い背景暗転）
-        subtle: {
-            value: "rgba(0, 0, 0, 0.2)",
-        },
     },
 });

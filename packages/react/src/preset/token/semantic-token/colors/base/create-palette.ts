@@ -5,7 +5,7 @@ import { defineSemanticTokens } from "@pandacss/dev";
  *
  * 全パレットが同じ形(同じロール名)を持つことを保証するのが目的。
  * 各パレットのファイルで個別に書くと、一部のパレットにだけロールが足りない状態
- * (例: 以前は bg.secondary が mori / umi にしか無く、colorPalette を red に切り替えると
+ * (例: かつての secondary 系は mori / umi にしか無く、colorPalette を red に切り替えると
  * var() が未解決になった)が起こりやすいため、ここで一括生成し、
  * パレット固有の事情だけを overrides で差し替える。
  *
@@ -58,11 +58,11 @@ export const createPalette = (name: PaletteName, overrides: PaletteOverrides = {
                 DEFAULT: {
                     value: overrides.bg ?? `color-mix(in oklab, ${ref(3)}, {colors.gray.3} 50%)`,
                 },
-                // bg より明るい最も淡い地色(step1)。
-                // グローバルの bg.subtle(gray.2 = bg より暗い)とは向きが逆なので注意:
-                // パレット側は「bg を薄めたもの」、グローバル側は「白に薄く色を差したもの」という意味で使っている
-                subtle: {
-                    value: ref(1),
+                // 反転した濃い地色。ページの中で一面をパレットの色で塗り、白抜きの文字を載せる帯やセクションに使う
+                // (morino.party の「みんなの住む森。」のような、文章の切れ目を作る濃い帯)。
+                // 塗りは solid(step9)と同じ色。文字色は対になる fg.secondary を組み合わせる
+                secondary: {
+                    value: `{colors.${name}.solid}`,
                 },
             },
 
@@ -94,24 +94,16 @@ export const createPalette = (name: PaletteName, overrides: PaletteOverrides = {
                 },
             },
 
-            // Border: パレットの色味を帯びた枠線。グローバルの border.* と同じ段構成(step4〜8)にして、
+            // Border: パレットの色味を帯びた枠線。グローバルの border.* と同じステップ(subtle=4 / DEFAULT=6 / emphasized=8)にして、
             // コンポーネントが border.* と colorPalette.border.* を差し替えても値が飛ばないようにする
             border: {
                 // step4: 最も淡い枠線。Badge の outline など、輪郭を出す程度の装飾向け
                 subtle: {
                     value: ref(4),
                 },
-                // step5: 控えめな枠線
-                muted: {
-                    value: ref(5),
-                },
                 // step6: 非インタラクティブなコンポーネント(カード、セパレータなど)の枠線
                 DEFAULT: {
                     value: ref(6),
-                },
-                // step7: インタラクティブなコンポーネント(入力欄など)の枠線
-                interactive: {
-                    value: ref(7),
                 },
                 // step8: 強調枠線・hover 時の枠線
                 emphasized: {
@@ -140,6 +132,13 @@ export const createPalette = (name: PaletteName, overrides: PaletteOverrides = {
                 // 半透明なので合成先で Lc が変わる。本文には使わない
                 subtle: {
                     value: `color-mix(in oklch, ${ref(11)}, transparent 25%)`,
+                },
+                // bg.secondary(濃い地色)の上に載せる文字・アイコンの色。solid の上の文字色(contrast)と同じ値で、
+                // solid が明るいパレット(yellow)では暗いインクになる
+                // (計測値 on step9: mori 白 Lc 79.1 / umi 白 Lc 78.5 / yellow ink Lc 77.1 は本文の目安 Lc 75 を満たす。
+                //  red 白 Lc 70.5 / gray 白 Lc 65.9 / blue 白 Lc 63.6 は見出しや大きめの文字に限る)
+                secondary: {
+                    value: `{colors.${name}.contrast}`,
                 },
                 // パレットの色味そのもので描く文字・アイコン・線(強調ラベル、状態アイコン、路線図の線など)。
                 // 非テキスト要素の目安 Lc 45 以上を白(bg.panel)と colorPalette.bg の両方で満たすステップを使う
