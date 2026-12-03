@@ -16,7 +16,8 @@ export const playerMap = defineSlotRecipe({
             alignItems: "center",
             borderRadius: "lg",
             boxSizing: "border-box",
-            bg: "colorPalette.bg.subtle",
+            // MoriPath 版の bg.subtle(step1)は廃止したため、最も近い淡い面(step2)で塗る
+            bg: "colorPalette.surface",
             borderWidth: "2px",
             borderStyle: "solid",
             borderColor: "bg.panel",

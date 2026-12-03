@@ -46,7 +46,7 @@ const previewContainerStyle = css({
     position: "relative",
     width: "full",
     height: "48",
-    backgroundColor: "colorPalette.bg.subtle",
+    backgroundColor: "colorPalette.surface",
     borderRadius: "md",
     overflow: "hidden",
 });

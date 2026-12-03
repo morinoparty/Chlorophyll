@@ -9,7 +9,7 @@ import config from "../../../panda.config";
 export type TokenKind = "reference" | "semantic";
 
 export interface DesignToken {
-    /** カテゴリを除いたトークン名（例: "mori.bg.subtle"） */
+    /** カテゴリを除いたトークン名（例: "mori.bg.secondary"） */
     name: string;
     /** `var(--mpc-...)` 形式の CSS 変数参照 */
     cssVar: string;

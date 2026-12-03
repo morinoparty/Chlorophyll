@@ -28,7 +28,7 @@ interface CardRootProps extends HTMLArkProps<"div"> {
      * 面の見せ方。既定は elevated
      * - elevated: 白いパネルを影で浮かせる(ページの地色の上に置く標準のカード)
      * - outline: 白いパネルを枠線で囲む(白い面の上に置くとき)
-     * - subtle: colorPalette の淡い地色で塗る、影も枠線も無い控えめなカード
+     * - subtle: colorPalette の淡い面(surface)で塗る、影も枠線も無い控えめなカード
      */
     variant?: CardVariant;
     /** 余白と文字サイズ。既定は md */

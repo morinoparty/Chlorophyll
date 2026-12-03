@@ -128,7 +128,7 @@ export function formatCSS(specs: SpecData, options: CSSOptions = {}): string {
         // (packages/react の semantic-token/colors/base/create-palette.ts と同じロール構成にしておく)
         const semanticNames = [
             "bg",
-            "bg-subtle",
+            "bg-secondary",
             "surface",
             "surface-muted",
             "surface-emphasized",
@@ -136,6 +136,7 @@ export function formatCSS(specs: SpecData, options: CSSOptions = {}): string {
             "surface-active",
             "fg",
             "fg-subtle",
+            "fg-secondary",
             "fg-muted",
             "fg-accent",
             "solid",
@@ -143,9 +144,7 @@ export function formatCSS(specs: SpecData, options: CSSOptions = {}): string {
             "solid-active",
             "contrast",
             "border-subtle",
-            "border-muted",
             "border",
-            "border-interactive",
             "border-emphasized",
             "border-accent",
             "focus-ring",

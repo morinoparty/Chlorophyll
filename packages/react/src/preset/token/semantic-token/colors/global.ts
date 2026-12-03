@@ -5,10 +5,8 @@ import { defineSemanticTokens } from "@pandacss/dev";
  * Brand color に依存しない、アプリケーション全体で使用する共通トークン。
  * gray ベースで中立的な背景・文字色を提供する。
  *
- * 注意: bg / bg.subtle の向きはパレット側(colorPalette.bg / colorPalette.bg.subtle)と逆になっている。
- *   - グローバル: bg(gray.1) < bg.subtle(gray.2) < bg.muted(gray.3) < bg.emphasized(gray.4) と暗くなっていく
- *   - パレット  : bg.subtle(step1) < bg(step3 に gray を混ぜた地色) で、subtle は「bg を薄めたもの」
- *   パレット側の bg はページの地色として調整済み(#73)のため、こちらの並びを Radix 流のまま据え置いている
+ * 背景は bg(gray.1) < bg.subtle(gray.2) < bg.muted(gray.3) < bg.emphasized(gray.4) と、Radix 流に暗くなっていく。
+ * パレット側(colorPalette.bg)はページの地色として調整済み(#73)で、こちらとは別の並びになっている
  */
 export const global = defineSemanticTokens.colors({
     // Background tokens
@@ -44,20 +42,6 @@ export const global = defineSemanticTokens.colors({
         disabled: {
             value: "{colors.gray.4}",
         },
-        // ステータス面(アラートやバナーの地色)。各パレットの surface.muted(step3)を指す。
-        // 文字色は同名の fg.* を組み合わせる(例: bg.error + fg.error。計測値: red.fg on red.3 Lc 73.1)
-        error: {
-            value: "{colors.red.surface.muted}",
-        },
-        warning: {
-            value: "{colors.yellow.surface.muted}",
-        },
-        success: {
-            value: "{colors.mori.surface.muted}",
-        },
-        info: {
-            value: "{colors.blue.surface.muted}",
-        },
     },
     // Foreground tokens
     // gray パレットの fg 系トークンと同じ規約で、グローバルな文字色を提供する
@@ -88,20 +72,10 @@ export const global = defineSemanticTokens.colors({
         disabled: {
             value: "{colors.gray.9}",
         },
-        // ステータス文字色(エラーメッセージなど)。各パレットの fg を指す。
-        // 白の上で Lc 80 以上、colorPalette.bg の上で Lc 71 以上(計測値: red 81.8 / 73.6、yellow 80.6 / 72.4、
-        // mori 82.1 / 73.8、blue 80.1 / 71.9)
+        // エラーメッセージの文字色。red パレットの fg を指す
+        // (計測値: 白 Lc 81.8 / colorPalette.bg(mori) Lc 73.6)
         error: {
             value: "{colors.red.fg}",
-        },
-        warning: {
-            value: "{colors.yellow.fg}",
-        },
-        success: {
-            value: "{colors.mori.fg}",
-        },
-        info: {
-            value: "{colors.blue.fg}",
         },
     },
 });

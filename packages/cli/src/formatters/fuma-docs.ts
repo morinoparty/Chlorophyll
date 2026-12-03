@@ -6,7 +6,7 @@ import type { SpecData } from "../types/index.js";
  */
 const FUMADOCS_MAPPINGS: Record<string, string> = {
     // Background colors
-    "--color-fd-background": "var(--mpc-colors-color-palette-bg-subtle)",
+    "--color-fd-background": "var(--mpc-colors-bg-panel)",
     "--color-fd-background-muted": "var(--mpc-colors-color-palette-bg)",
     "--color-fd-secondary": "var(--mpc-colors-color-palette-surface-muted)",
     "--color-fd-secondary-hover": "var(--mpc-colors-color-palette-surface-hover)",
@@ -21,7 +21,7 @@ const FUMADOCS_MAPPINGS: Record<string, string> = {
     "--color-fd-primary-foreground": "var(--mpc-colors-color-palette-fg-subtle)",
 
     // Card
-    "--color-fd-card": "var(--mpc-colors-color-palette-bg-subtle)",
+    "--color-fd-card": "var(--mpc-colors-color-palette-surface)",
     "--color-fd-card-foreground": "var(--mpc-colors-color-palette-fg)",
 
     // Popover

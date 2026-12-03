@@ -83,11 +83,11 @@ export function Sidebar({ currentPath = "" }: SidebarProps) {
                                                 color: isActive ? "colorPalette.solid" : "colorPalette.fg.muted",
                                                 fontWeight: isActive ? "medium" : "normal",
                                                 textDecoration: "none",
-                                                bg: isActive ? "colorPalette.bg.subtle" : "[transparent]",
+                                                bg: isActive ? "colorPalette.surface.muted" : "[transparent]",
                                                 transition: "colors",
                                                 _hover: {
                                                     color: isActive ? "colorPalette.solid" : "colorPalette.fg",
-                                                    bg: isActive ? "colorPalette.bg.subtle" : "bg.subtle",
+                                                    bg: isActive ? "colorPalette.surface.muted" : "bg.subtle",
                                                 },
                                             })}
                                         >

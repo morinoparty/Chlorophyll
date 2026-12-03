@@ -17,7 +17,7 @@ export const card = defineSlotRecipe({
             overflow: "hidden",
             borderRadius: "panel",
             // 既定の文字色を colorPalette に追従させる
-            // (colorPalette.fg の計測値: 白 Lc 82.1 / colorPalette.bg.subtle(mori.1) Lc 81.0)
+            // (colorPalette.fg の計測値: 白 Lc 82.1 / subtle variant の colorPalette.surface(mori.2) Lc 78.8)
             color: "colorPalette.fg",
             textAlign: "start",
             // asChild で <a> に差し替えたときに下線が付かないようにする
@@ -38,8 +38,8 @@ export const card = defineSlotRecipe({
         },
         description: {
             // 本文より一段引いた補助テキスト
-            // (colorPalette.fg.muted = gray.11 の計測値: 白 Lc 79.8 / colorPalette.bg.subtle(mori.1) Lc 78.8 /
-            //  hover 時の colorPalette.surface(mori.2) Lc 76.6。補助テキストの目安 Lc 60 を満たす)
+            // (colorPalette.fg.muted = gray.11 の計測値: 白 Lc 79.8 / colorPalette.surface(mori.2) Lc 76.6 /
+            //  subtle variant の hover(mori.4) Lc 67.6。補助テキストの目安 Lc 60 を満たす)
             color: "colorPalette.fg.muted",
         },
         body: {
@@ -82,11 +82,11 @@ export const card = defineSlotRecipe({
                     borderColor: "border",
                 },
             },
-            // colorPalette の最も淡い地色(colorPalette.bg.subtle = step1)で塗る、影も枠線も無い控えめなカード。
+            // colorPalette の淡い面(colorPalette.surface = step2)で塗る、影も枠線も無い控えめなカード。
             // ページの地色(colorPalette.bg)より明るく、白い面の上ではほんのり色が差して見える
             subtle: {
                 root: {
-                    bg: "colorPalette.bg.subtle",
+                    bg: "colorPalette.surface",
                 },
             },
         },
@@ -176,6 +176,23 @@ export const card = defineSlotRecipe({
                 root: {
                     _hover: {
                         boxShadow: "md",
+                    },
+                },
+            },
+        },
+        // 淡い面のカードは、interactive の hover(surface = step2)が地色と同じで反応が出ないため、
+        // 操作できる面の hover / active(step4 / step5)まで沈める
+        // (colorPalette.fg の計測値: hover(mori.4) Lc 69.8 / active(mori.5) Lc 64.1)
+        {
+            variant: "subtle",
+            interactive: true,
+            css: {
+                root: {
+                    _hover: {
+                        bg: "colorPalette.surface.hover",
+                    },
+                    _active: {
+                        bg: "colorPalette.surface.active",
                     },
                 },
             },

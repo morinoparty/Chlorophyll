@@ -22,7 +22,7 @@ export const border = defineSemanticTokens.colors({
         emphasized: {
             value: "{colors.gray.8}",
         },
-        // ステータスカラー（Step 7相当）
+        // エラー状態の枠線（Step 7相当）
         error: {
             DEFAULT: {
                 value: "{colors.red.7}",
@@ -33,15 +33,6 @@ export const border = defineSemanticTokens.colors({
             emphasized: {
                 value: "{colors.red.9}",
             },
-        },
-        warning: {
-            value: "{colors.yellow.7}",
-        },
-        success: {
-            value: "{colors.mori.7}",
-        },
-        info: {
-            value: "{colors.blue.7}",
         },
     },
 });

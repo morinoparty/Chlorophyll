@@ -18,8 +18,8 @@ description: 選択されたカラーパレットに適応するセマンティ�
 <SemanticColorGrid role="Background" />
 
 ※ ページ全体の地色には colorPalette.bg を使う。その上に置く色付きのカードやタイルは colorPalette.surface、白く浮かせるパネルは bg.panel を使う<br />
-※ colorPalette.bg.subtle は bg より淡い（step1）。グローバルの bg.subtle は bg より暗い（gray.2）で向きが逆なので混同しない<br />
-※ アラートやバナーの地色には bg.error / bg.warning / bg.success / bg.info を、同名の fg.* と組み合わせて使う
+※ 文章の区切りにパレットの色で一面を塗る濃い帯（セクション）には colorPalette.bg.secondary を使い、その上の文字やアイコンには必ず colorPalette.fg.secondary を使う<br />
+※ グローバルの bg.subtle（gray.2）は bg より一段暗い中立の背景で、パレット側の bg.* とは別の並び
 
 ---
 
@@ -52,9 +52,10 @@ description: 選択されたカラーパレットに適応するセマンティ�
 
 <SemanticColorGrid role="Foreground" />
 
-※ fg 系は bg / surface 系の上でのみ使う。solid の上には contrast を、bg.inverted の上には fg.inverted を使う<br />
+※ fg 系は bg / surface 系の上でのみ使う。solid の上には contrast を、bg.secondary の上には fg.secondary を、bg.inverted の上には fg.inverted を使う<br />
+※ fg.secondary は mori / umi では本文に使える（白 Lc 79.1 / 78.5）。red（Lc 70.5）/ gray（65.9）/ blue（63.6）では見出しや大きめの文字に限る<br />
 ※ パレットの色そのもので描く文字・アイコン・線には fg.accent を、枠線には border.accent を使う（solid は塗り専用）<br />
-※ エラーメッセージなどのステータス文字には fg.error / fg.warning / fg.success / fg.info を使う<br />
+※ エラーメッセージの文字には fg.error を使う<br />
 ※ 入力欄や Select のプレースホルダーには fg.placeholder を使う（fg.subtle は半透明で白地の Lc が足りない）
 
 ---

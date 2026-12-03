@@ -1,35 +1,42 @@
-# 🌿 Chlorophyll
+# Chlorophyll
 
-[![Documentation](https://shieldcn.dev/badge/Documentation-read-396E56.svg?logo=readthedocs&logoColor=white)][docs]
-[![Storybook](https://shieldcn.dev/badge/Storybook-live-FF4785.svg?logo=storybook&logoColor=white)][storybook]
-[![npm](https://shieldcn.dev/badge/npm-chlorophyll--react-CB3837.svg?logo=npm&logoColor=white)][npm]
+React component library and design token system for Morino Party (もりのパーティ), built with Panda CSS v2 and Ark UI.
 
-> [!WARNING]
-> This project is currently under development.
+- **Documentation:** [chlorophyll.morinoparty.workers.dev/docs](https://chlorophyll.morinoparty.workers.dev/docs/getting-started/introduction/)
+- **Storybook:** [chlorophyll.morinoparty.workers.dev/storybook](https://chlorophyll.morinoparty.workers.dev/storybook/)
+- **npm:** [@morinoparty/chlorophyll-react](https://www.npmjs.com/package/@morinoparty/chlorophyll-react)
 
-A modern UI component library for React, built with TypeScript, Panda CSS, and Ark UI.
+## Features
 
-## 🛠 Tech Stack
+- **Design tokens & preset:** Panda CSS v2 preset (`@morinoparty/chlorophyll-react/preset`) with configurable brand color, gray scale, and radius
+- **React components:** UI components built on Ark UI and Lucide icons (`@morinoparty/chlorophyll-react`)
+- **3D Minecraft components:** `SkinViewer` and `MinecraftItem` powered by `skinview3d`, `three`, and React Three Fiber
+- **CLI:** `@chlorophyll/cli` workspace package (`chlorophyll` binary)
+- **Docs & Storybook:** Fumadocs documentation site and Storybook 10 catalog with accessibility checks and visual regression testing
 
-**TypeScript** · **React** · **Panda CSS** · **Ark UI**
+## Tech stack
 
-## 📦 Installation
+- React 18 / 19
+- TypeScript
+- Panda CSS v2
+- Ark UI
+- Three.js (`^0.156.0`) / React Three Fiber / `skinview3d`
+- [Vite+](https://viteplus.dev) 1.7 (Vite 8 + Rolldown, Oxlint / Oxfmt, Vite Task)
+- Storybook 10 (with Playwright and `reg-suit` for component tests and VRT)
+- Fumadocs / TanStack Start (documentation site)
+- Cloudflare Workers (`cf`)
 
-The package is published to npm. No `.npmrc` setup or token is needed.
-Versions up to 0.5.0 are also on GitHub Packages; if your `.npmrc` still has
-`@morinoparty:registry=https://npm.pkg.github.com`, remove it so the scope resolves from npm.
+## Installation
+
+The package is published to npm. No `.npmrc` setup or token is needed. Versions up to 0.5.0 are also on GitHub Packages; if your `.npmrc` still has `@morinoparty:registry=https://npm.pkg.github.com`, remove it so the scope resolves from npm.
 
 ```bash
 pnpm add @morinoparty/chlorophyll-react
 ```
 
-The preset requires Panda CSS v2. Install the peer dependencies `@pandacss/dev`, `@pandacss/preset-base` and `@pandacss/types` (all 2.x).
+The preset requires Panda CSS v2. Install the peer dependencies `@pandacss/dev`, `@pandacss/preset-base`, and `@pandacss/types` (all 2.x).
 
-`SkinViewer` and `MinecraftItem` use three.js. The package depends on `three@^0.156.0`, the same range as
-`skinview3d` (the 3D skin renderer), so a single copy of three is installed. Do not override `three` (or
-`skinview3d>three`) to a newer version: skinview3d is built for three 0.156 and breaks with newer releases
-(for example, `fxaaPass.fsQuad is undefined` on unmount), and items held by `SkinViewer` must be built with
-the same three instance that skinview3d renders with. Check with `pnpm why three` that only one version is installed.
+`SkinViewer` and `MinecraftItem` use `three.js`. The package depends on `three@^0.156.0`, the same range as `skinview3d` (the 3D skin renderer), so a single copy of `three` is installed. Do not override `three` (or `skinview3d>three`) to a newer version: `skinview3d` is built for `three` 0.156 and breaks with newer releases (for example, `fxaaPass.fsQuad is undefined` on unmount), and items held by `SkinViewer` must be built with the same `three` instance that `skinview3d` renders with. Check with `pnpm why three` that only one version is installed.
 
 Add the Panda preset to `panda.config.ts`:
 
@@ -46,7 +53,7 @@ export default defineConfig({
 });
 ```
 
-## 📖 Usage
+## Usage
 
 ```tsx
 import { Button } from "@morinoparty/chlorophyll-react";
@@ -56,9 +63,9 @@ export function App() {
 }
 ```
 
-See the [documentation][docs] and [Storybook][storybook] for the full component list and design tokens.
+See the [documentation](https://chlorophyll.morinoparty.workers.dev/docs/getting-started/introduction/) and [Storybook](https://chlorophyll.morinoparty.workers.dev/storybook/) for the full component list and design tokens.
 
-## 🚀 Development
+## Development
 
 ```bash
 pnpm install
@@ -87,9 +94,10 @@ pnpm test:vrt       # visual regression tests
 
 `docs/` is deployed as a single Cloudflare Worker (`chlorophyll`) with [`cf`](https://developers.cloudflare.com/cf/) from GitHub Actions (`.github/workflows/deploy.yml`, PR previews via `cf previews deploy`). The Storybook build (`storybook/storybook-static`) is copied into the docs static assets under `/storybook/` during the docs build (`docs/vite.config.ts`).
 
-- Production: https://chlorophyll.morinoparty.workers.dev (Storybook: https://chlorophyll.morinoparty.workers.dev/storybook/)
-- CI reads `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from GitHub secrets.
-- For local `cf` commands, copy `docs/.env.example` to `docs/.env` and fill in the values (`.env` is git-ignored).
+- **Production:** https://chlorophyll.morinoparty.workers.dev
+- **Storybook:** https://chlorophyll.morinoparty.workers.dev/storybook/
+- **CI secrets:** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
+- **Local `cf` config:** copy `docs/.env.example` to `docs/.env` and fill in the values (`.env` is git-ignored)
 
 ```bash
 pnpm build:storybook                       # cf does not run package scripts, so build Storybook first
@@ -97,17 +105,19 @@ pnpm --filter @chlorophyll/docs generate
 (cd docs && pnpm exec cf build && pnpm exec cf deploy --prebuilt --mode production --dry-run)
 ```
 
-## 🤝 Contributing
+## Contributing
 
 1. Fork this repository
 2. Create a new branch
 3. Commit your changes
 4. Open a pull request
 
-[docs]: https://chlorophyll.morinoparty.workers.dev/docs/getting-started/introduction/
-[storybook]: https://chlorophyll.morinoparty.workers.dev/storybook/
-[npm]: https://www.npmjs.com/package/@morinoparty/chlorophyll-react
+## License
 
----
+Written in 2025-2026 by Morinoparty developer team. No Rights Reserved.
 
-Made with 💚 by Morino Party
+To the extent possible under law, morinoparty has waived all copyright and related or neighboring rights to Chlorophyll. This work is published from: Japan.
+
+You should have received a copy of the CC0 Public Domain Dedication along with this software. If not, see http://creativecommons.org/publicdomain/zero/1.0/.
+
+This CC0 dedication applies to the source code only. Non-code assets (images, icons, logos, and other media) are **not** covered and remain under their respective rights unless stated otherwise.
