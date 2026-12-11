@@ -8,7 +8,6 @@ import viteReact from "@vitejs/plugin-react";
 import autoprefixer from "autoprefixer";
 import fumadocs from "fumadocs-mdx/vite";
 import { defineConfig, lazyPlugins, type Plugin } from "vite-plus";
-import * as MdxConfig from "./source.config";
 
 // storybook パッケージのビルド成果物 (storybook-static) を
 // client のアセットとして /storybook 配下に同梱する。
@@ -67,11 +66,7 @@ export default defineConfig({
     plugins: lazyPlugins(() => [
         cloudflare({ viteEnvironment: { name: "ssr" } }),
         tailwindcss(),
-        fumadocs(MdxConfig, {
-            index: {
-                target: "vite",
-            },
-        }),
+        fumadocs(),
         tanstackStart({
             srcDirectory: "app",
             prerender: {
@@ -88,7 +83,6 @@ export default defineConfig({
         alias: {
             "styled-system": `${import.meta.dirname}/styled-system`,
             "@components": `${import.meta.dirname}/components`,
-            "fumadocs-mdx:collections/*": `${import.meta.dirname}/.source/*`,
 
             // Node.js pathモジュールのブラウザ向けポリフィル
             path: "path-browserify",

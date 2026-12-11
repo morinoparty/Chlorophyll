@@ -12,9 +12,8 @@
         // vite-plus/client は ?url などの import の型を読み込む
         "types": ["node", "vite-plus/client"],
         "paths": {
-            "styled-system/*": ["./styled-system/*"],
-            "fumadocs-mdx:collections/*": ["./.source/*"]
+            "styled-system/*": ["./styled-system/*"]
         }
     },
-    "include": ["app", "component", "lib", ".source", "source.config.ts", "content", "styled-system"]
+    "include": ["app", "component", "lib", "content", "styled-system"]
 }
