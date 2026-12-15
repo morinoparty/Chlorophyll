@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - main
-  # Dependabot の PR を GITHUB_TOKEN でマージしても push のワークフローは起動しないため、
-  # dependabot_auto_merge.yml がマージ後に main で起動して下書きを更新する
   workflow_dispatch:
 
 permissions:
