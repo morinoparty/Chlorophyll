@@ -10,6 +10,7 @@
 #
 # workflow_run は既定のブランチにあるこのファイルで動き、書き込み権限を持つ。
 # PR のコードは checkout も実行もしない。
+# .github/workflows を変える PR は GITHUB_TOKEN ではマージできないため、マージせずに notice を残す。
 name: Dependabot auto-merge
 
 on:
@@ -50,6 +51,15 @@ jobs:
             --jq "[.[] | select(.state == \"open\" and .user.login == \"dependabot[bot]\" and .head.ref == \"${HEAD_BRANCH}\" and .head.sha == \"${HEAD_SHA}\")][0].number // empty")"
           if [ -z "$pr" ]; then
             echo "::notice::${HEAD_SHA::8} を head に持つ open な Dependabot の PR がないため、マージしません"
+            exit 0
+          fi
+
+          # .github/workflows を変える PR (github-actions の更新など) は GITHUB_TOKEN ではマージできない
+          # (workflows 権限がなく "refusing to allow a GitHub App to create or update workflow" で拒否される)。
+          # 失敗にはせず、手でマージするよう notice を残して終える
+          files="$(gh api "repos/${GH_REPO}/pulls/${pr}/files" --paginate --jq '.[].filename')"
+          if grep -q '^\.github/workflows/' <<< "$files"; then
+            echo "::notice::PR #${pr} は .github/workflows を変更するため、GITHUB_TOKEN ではマージできません。手でマージしてください"
             exit 0
           fi
 
