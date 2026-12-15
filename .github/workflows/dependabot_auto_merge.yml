@@ -42,10 +42,10 @@ jobs:
       - name: Create a GitHub App token
         id: app-token
         # GITHUB_TOKEN でのマージは push のワークフローを起動せず、.github/workflows を変える PR もマージできない。
-        # そのため、マージは GitHub App (morinoparty-dependabot-merge) のトークンで、このリポジトリだけに絞って行う
+        # そのため、マージは GitHub App (moripa-morinoco) のトークンで、このリポジトリだけに絞って行う
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ vars.MORINOPARTY_MERGE_APP_ID }}
+          client-id: ${{ vars.MORINOPARTY_MERGE_APP_CLIENT_ID }}
           private-key: ${{ secrets.MORINOPARTY_MERGE_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
