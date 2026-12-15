@@ -1,0 +1,103 @@
+# Dependabot の PR を、その head commit で PR Check (lint / VRT / a11y テスト) がすべて成功したあとにだけ squash マージする。
+# gh pr merge --auto はブランチ保護の必須チェックしか待たないため使わない。代わりに、対象のワークフローのどれかが
+# 終わるたびに、同じ commit で必須のワークフローがすべて成功しているかを確かめてからマージする。
+# CI はビルドまでで、挙動のテストはない。そのため patch / minor の更新だけをマージし、major は手で見る。
+# 更新の種類は Dependabot のコミットメッセージにある metadata (update-type) から読む。
+# dependabot/fetch-metadata が読むのも同じ metadata だが、この action は pull_request の payload を必要とし、
+# workflow_run では動かないため、ここで直接読む。
+# マージは GITHUB_TOKEN で行うため push のワークフローは起動しない。そこで、マージ後に release-drafter.yml を
+# main で workflow_dispatch する (workflow_dispatch は GITHUB_TOKEN からでも起動できる)。
+#
+# workflow_run は既定のブランチにあるこのファイルで動き、書き込み権限を持つ。
+# PR のコードは checkout も実行もしない。
+name: Dependabot auto-merge
+
+on:
+  workflow_run:
+    workflows: ["PR Check"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  # 必須のワークフローの結果を読む、マージ後にワークフローを workflow_dispatch する
+  actions: write
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: >-
+      github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.actor.login == 'dependabot[bot]'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    concurrency:
+      # マージと deploy の起動を 1 件ずつ行う
+      group: dependabot-auto-merge
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Squash-merge the pull request
+        id: merge
+        run: |
+          set -euo pipefail
+
+          # 成功した commit を head に持つ、Dependabot が作った open な PR を探す
+          pr="$(gh api "repos/${GH_REPO}/commits/${HEAD_SHA}/pulls" \
+            --jq "[.[] | select(.state == \"open\" and .user.login == \"dependabot[bot]\" and .head.ref == \"${HEAD_BRANCH}\" and .head.sha == \"${HEAD_SHA}\")][0].number // empty")"
+          if [ -z "$pr" ]; then
+            echo "::notice::${HEAD_SHA::8} を head に持つ open な Dependabot の PR がないため、マージしません"
+            exit 0
+          fi
+
+          # 必須のワークフローの、この commit での最新の実行がすべて success であること
+          passed=()
+          for wf in ${REQUIRED_WORKFLOWS}; do
+            conclusion="$(gh api "repos/${GH_REPO}/actions/workflows/${wf}/runs?head_sha=${HEAD_SHA}&event=pull_request&per_page=1" \
+              --jq '.workflow_runs[0] | if . == null then "missing" else (.conclusion // .status) end')"
+            echo "${wf}: ${conclusion}"
+            if [ "$conclusion" = "missing" ] && [ "$ALLOW_MISSING" = "true" ]; then
+              continue
+            fi
+            if [ "$conclusion" != "success" ]; then
+              echo "::notice::${wf} が success ではないため、PR #${pr} はまだマージしません"
+              exit 0
+            fi
+            passed+=("$wf")
+          done
+
+          # patch / minor の更新だけをマージする。update-type が読めない PR もマージしない
+          update_types="$(gh api "repos/${GH_REPO}/commits/${HEAD_SHA}" --jq '.commit.message' \
+            | sed -n 's/^[[:space:]-]*update-type:[[:space:]]*//p' | sort -u)"
+          echo "update-type: ${update_types:-unknown}"
+          if [ -z "$update_types" ]; then
+            echo "::notice::PR #${pr} の update-type が読めないため、マージしません"
+            exit 0
+          fi
+          if grep -qv -e '^version-update:semver-patch$' -e '^version-update:semver-minor$' <<< "$update_types"; then
+            echo "::notice::PR #${pr} は patch / minor 以外の更新を含むため、マージしません"
+            exit 0
+          fi
+
+          # --match-head-commit で、CI の成功後に head が進んでいたらマージしない
+          gh pr merge "$pr" --squash --match-head-commit "$HEAD_SHA"
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+          echo "passed=${passed[*]}" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          REQUIRED_WORKFLOWS: pr-check.yml
+          ALLOW_MISSING: "false"
+
+      - if: steps.merge.outputs.merged == 'true'
+        name: Deploy main
+        run: |
+          gh workflow run release-drafter.yml --ref main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
