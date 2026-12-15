@@ -37,10 +37,13 @@ const withTheme: Decorator = (Story, context) => {
 };
 
 const preview: Preview = {
+    // Storybook 11 では globalTypes の defaultValue が使われないため、初期値は initialGlobals で指定する
+    initialGlobals: {
+        palette: "mori",
+    },
     globalTypes: {
         palette: {
             description: "Color palette",
-            defaultValue: "mori",
             toolbar: {
                 title: "Palette",
                 icon: "paintbrush",
