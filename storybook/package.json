@@ -31,7 +31,7 @@
         "@storybook/addon-onboarding": "^10.6.9",
         "@storybook/addon-themes": "^10.6.9",
         "@storybook/react": "^10.6.9",
-        "@storybook/react-vite": "^10.6.9",
+        "@storybook/react-vite": "^11.0.5",
         "@storybook/test-runner": "^0.26.1",
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.3",
