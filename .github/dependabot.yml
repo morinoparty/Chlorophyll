@@ -23,10 +23,11 @@ updates:
           - "minor"
           - "patch"
 
+  # GitHub Actions の更新は CI の土台なので、週を待たずに毎日確認する
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "daily"
     commit-message:
       prefix: "⬆️"
     groups:
