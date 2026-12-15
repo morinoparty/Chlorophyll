@@ -5,12 +5,10 @@
 # 更新の種類は Dependabot のコミットメッセージにある metadata (update-type) から読む。
 # dependabot/fetch-metadata が読むのも同じ metadata だが、この action は pull_request の payload を必要とし、
 # workflow_run では動かないため、ここで直接読む。
-# マージは GITHUB_TOKEN で行うため push のワークフローは起動しない。そこで、マージ後に release-drafter.yml を
-# main で workflow_dispatch する (workflow_dispatch は GITHUB_TOKEN からでも起動できる)。
+# マージは GitHub App のトークンで行う。そのため push のワークフローが main で起動し、.github/workflows を変える PR もマージできる。
 #
 # workflow_run は既定のブランチにあるこのファイルで動き、書き込み権限を持つ。
 # PR のコードは checkout も実行もしない。
-# .github/workflows を変える PR は GITHUB_TOKEN ではマージできないため、マージせずに notice を残す。
 name: Dependabot auto-merge
 
 on:
@@ -21,8 +19,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  # 必須のワークフローの結果を読む、マージ後にワークフローを workflow_dispatch する
-  actions: write
+  # 必須のワークフローの結果を読む
+  actions: read
 
 jobs:
   merge:
@@ -34,13 +32,27 @@ jobs:
       && github.event.workflow_run.actor.login == 'dependabot[bot]'
       && github.event.workflow_run.head_repository.full_name == github.repository
     concurrency:
-      # マージと deploy の起動を 1 件ずつ行う
+      # マージを 1 件ずつ行う
       group: dependabot-auto-merge
       cancel-in-progress: false
     defaults:
       run:
         shell: bash
     steps:
+      - name: Create a GitHub App token
+        id: app-token
+        # GITHUB_TOKEN でのマージは push のワークフローを起動せず、.github/workflows を変える PR もマージできない。
+        # そのため、マージは GitHub App (morinoparty-dependabot-merge) のトークンで、このリポジトリだけに絞って行う
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.MORINOPARTY_MERGE_APP_ID }}
+          private-key: ${{ secrets.MORINOPARTY_MERGE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
       - name: Squash-merge the pull request
         id: merge
         run: |
@@ -51,15 +63,6 @@ jobs:
             --jq "[.[] | select(.state == \"open\" and .user.login == \"dependabot[bot]\" and .head.ref == \"${HEAD_BRANCH}\" and .head.sha == \"${HEAD_SHA}\")][0].number // empty")"
           if [ -z "$pr" ]; then
             echo "::notice::${HEAD_SHA::8} を head に持つ open な Dependabot の PR がないため、マージしません"
-            exit 0
-          fi
-
-          # .github/workflows を変える PR (github-actions の更新など) は GITHUB_TOKEN ではマージできない
-          # (workflows 権限がなく "refusing to allow a GitHub App to create or update workflow" で拒否される)。
-          # 失敗にはせず、手でマージするよう notice を残して終える
-          files="$(gh api "repos/${GH_REPO}/pulls/${pr}/files" --paginate --jq '.[].filename')"
-          if grep -q '^\.github/workflows/' <<< "$files"; then
-            echo "::notice::PR #${pr} は .github/workflows を変更するため、GITHUB_TOKEN ではマージできません。手でマージしてください"
             exit 0
           fi
 
@@ -93,21 +96,14 @@ jobs:
           fi
 
           # --match-head-commit で、CI の成功後に head が進んでいたらマージしない
-          gh pr merge "$pr" --squash --match-head-commit "$HEAD_SHA"
+          GH_TOKEN="$MERGE_TOKEN" gh pr merge "$pr" --squash --match-head-commit "$HEAD_SHA"
           echo "merged=true" >> "$GITHUB_OUTPUT"
           echo "passed=${passed[*]}" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MERGE_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           REQUIRED_WORKFLOWS: pr-check.yml
           ALLOW_MISSING: "false"
-
-      - if: steps.merge.outputs.merged == 'true'
-        name: Deploy main
-        run: |
-          gh workflow run release-drafter.yml --ref main
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
