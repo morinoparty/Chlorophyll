@@ -167,8 +167,8 @@ export default defineConfig({
                         "!storybook/reports/**",
                         "!storybook/test-results/**",
                         "!storybook/playwright-report/**",
-                        "!storybook/__screenshots__/**",
-                        "!storybook/.reg/**",
+                        "!storybook/.vrt/**",
+                        "!storybook/.vitest/**",
                         // stories が相対パスで読み込むコンポーネントとその tsconfig (Oxc が変換時に参照する)、panda.config.ts が読む preset
                         "packages/react/src/**",
                         "packages/react/package.json",
