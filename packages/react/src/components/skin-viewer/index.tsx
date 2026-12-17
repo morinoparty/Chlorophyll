@@ -16,6 +16,7 @@ import { useMinecraftConfig } from "../minecraft-provider";
 import { type Hand, type HeldItem, type HeldItemResolvers, loadHeldItem } from "./held-item";
 import { interpolateSkinViewerPose, PosedAnimation, type SkinViewerJointRotation, type SkinViewerPose } from "./pose";
 import { RaiseAnimation } from "./raise-animation";
+import { createRevealGate, type RevealGate, type RevealKey } from "./reveal-gate";
 
 type SkinViewerAnimation = "idle" | "walking" | "running" | "wave" | "crouch" | "hit" | "raise" | "none";
 
@@ -89,7 +90,8 @@ interface SkinViewerProps extends Omit<HTMLArkProps<"canvas">, "width" | "height
     fov?: number;
     /**
      * 右手に持たせるアイテムの ID(例: "torch" / "diamond_sword")。Minecraft のアイテム ID とそのまま対応する。
-     * 平面スプライトのアイテム(item/generated・item/handheld 系)のみ対応し、ブロックは表示されない
+     * 平面スプライトのアイテム(item/generated・item/handheld 系)のみ対応し、ブロックは表示されない。
+     * マウント時に指定していると、体だけが先に出ないよう、スキンとアイテムがそろうまで(最大 2 秒)プレイヤーを隠す
      */
     rightHandItem?: string;
     /** 左手に持たせるアイテムの ID。rightHandItem と同じ */
@@ -117,6 +119,10 @@ interface SkinViewerProps extends Omit<HTMLArkProps<"canvas">, "width" | "height
 const DEFAULT_WIDTH = 300;
 const DEFAULT_HEIGHT = 400;
 
+// 手に持たせるアイテムを待って、最初にプレイヤーを見せるまでの上限時間(ms)。
+// アイテムはモデル JSON を親へたどって読むためスキンより遅れやすく、そのまま見せると体だけが先に出る
+const HELD_ITEM_REVEAL_TIMEOUT_MS = 2000;
+
 // 指定した手にアイテムを持たせ、ID や解決関数が変わったら持ち替える。
 // 読み込みは非同期なので、完了前に持ち替え・アンマウントされた場合は結果を捨てて解放する。
 // 倍率は読み込み直さずに、持っているアイテムへそのまま当てる
@@ -126,6 +132,7 @@ const useHeldItem = (
     id: string | undefined,
     scale: number,
     { resolveModel, resolveTexture, resolveItemDefinition }: Partial<HeldItemResolvers>,
+    revealGateRef: RefObject<RevealGate | null>,
 ) => {
     const heldItemRef = useRef<HeldItem | null>(null);
     // 読み込み完了時に最新の倍率を当てられるよう、ref にも持つ
@@ -139,6 +146,8 @@ const useHeldItem = (
     useEffect(() => {
         const viewer = viewerRef.current;
         if (!viewer || !id || !resolveModel || !resolveTexture) {
+            // 持たせるものが無いので、最初の表示ではこの手を待たない
+            revealGateRef.current?.settle(hand);
             return;
         }
 
@@ -153,9 +162,14 @@ const useHeldItem = (
                 heldItem = loaded;
                 heldItemRef.current = loaded;
                 loaded?.setScale(scaleRef.current);
+                // アイテムを腕に付けた後で、体と一緒に見せる
+                revealGateRef.current?.settle(hand);
             })
             .catch(() => {
-                // モデルやテクスチャが取得できない場合は何も持たせない
+                // モデルやテクスチャが取得できない場合は何も持たせず、体だけを見せる
+                if (!cancelled) {
+                    revealGateRef.current?.settle(hand);
+                }
             });
 
         return () => {
@@ -163,7 +177,7 @@ const useHeldItem = (
             heldItem?.dispose();
             heldItemRef.current = null;
         };
-    }, [viewerRef, hand, id, resolveModel, resolveTexture, resolveItemDefinition]);
+    }, [viewerRef, hand, id, resolveModel, resolveTexture, resolveItemDefinition, revealGateRef]);
 };
 
 // Minecraft のプレイヤースキンを 3D で表示するコンポーネント。
@@ -195,6 +209,8 @@ const SkinViewer = ({
 }: SkinViewerProps) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const viewerRef = useRef<SkinViewer3D | null>(null);
+    // 最初にプレイヤーを見せるタイミングを、スキンと手に持たせるアイテムの読み込みでそろえる
+    const revealGateRef = useRef<RevealGate | null>(null);
     // pose / animationWeight は描画ループから毎フレーム読む。アニメーションを作り直さずに反映するため ref に置く
     const poseStateRef = useRef({ pose, animationWeight });
     const styles = skinViewerRecipe({ interactive });
@@ -220,11 +236,28 @@ const SkinViewer = ({
         const viewer = new SkinViewer3D({ canvas: canvasRef.current, width, height, zoom, fov });
         viewerRef.current = viewer;
 
+        // アイテムを持たせるときは、スキンとアイテムがそろうまでプレイヤーを隠す。
+        // アイテムが無ければ待つものは無く、これまでどおりスキンを読み込みしだい見せる
+        const waitFor: RevealKey[] = [
+            ...(rightHandItem ? (["right"] as const) : []),
+            ...(leftHandItem ? (["left"] as const) : []),
+        ];
+        if (waitFor.length > 0) {
+            waitFor.push("skin");
+            viewer.playerObject.visible = false;
+        }
+        const revealGate = createRevealGate(waitFor, HELD_ITEM_REVEAL_TIMEOUT_MS, () => {
+            viewer.playerObject.visible = true;
+        });
+        revealGateRef.current = revealGate;
+
         return () => {
+            revealGate.dispose();
+            revealGateRef.current = null;
             viewer.dispose();
             viewerRef.current = null;
         };
-        // oxlint-disable-next-line react-hooks/exhaustive-deps -- effect 冒頭のコメントの通り width/height/zoom/fov を依存配列に含めないのは意図的
+        // oxlint-disable-next-line react-hooks/exhaustive-deps -- effect 冒頭のコメントの通り width/height/zoom/fov と、最初の表示で待つかを決める手のアイテムは生成時の値だけを使う
     }, []);
 
     // zoom / fov の変更を反映する。skinview3d はカメラの向きを保ったまま距離だけを変えるため、
@@ -301,8 +334,8 @@ const SkinViewer = ({
     }, [pose, animationWeight]);
 
     // 生成 effect より後に宣言し、viewer が作られてからアイテムを持たせる
-    useHeldItem(viewerRef, "right", rightHandItem, rightHandItemScale, itemResolvers);
-    useHeldItem(viewerRef, "left", leftHandItem, leftHandItemScale, itemResolvers);
+    useHeldItem(viewerRef, "right", rightHandItem, rightHandItemScale, itemResolvers, revealGateRef);
+    useHeldItem(viewerRef, "left", leftHandItem, leftHandItemScale, itemResolvers, revealGateRef);
 
     // skin の読み込みは非同期(内部で画像を fetch してからテクスチャ化する)なので、
     // 不正な URL でも例外で落ちないよう catch で握りつぶす(表示は前回のスキンのまま残る)
@@ -310,10 +343,20 @@ const SkinViewer = ({
         const viewer = viewerRef.current;
         const resolvedSkinUrl = skinUrl ?? (playerId ? resolveSkinUrl(playerId) : undefined);
         if (!viewer || !resolvedSkinUrl) {
+            // 読み込むスキンが無いので、最初の表示ではスキンを待たない
+            revealGateRef.current?.settle("skin");
             return;
         }
-        viewer.loadSkin(resolvedSkinUrl)?.catch(() => {
-            // 読み込み失敗時は何もしない(前回表示していたスキンのままにする)
+        // 成功しても失敗しても、最初の表示でスキンを待つのはここまで
+        const settleSkin = () => revealGateRef.current?.settle("skin");
+        const loading = viewer.loadSkin(resolvedSkinUrl);
+        if (!loading) {
+            settleSkin();
+            return;
+        }
+        loading.then(settleSkin).catch(() => {
+            // 読み込み失敗時は前回表示していたスキンのままにする
+            settleSkin();
         });
     }, [skinUrl, playerId, resolveSkinUrl]);
 
