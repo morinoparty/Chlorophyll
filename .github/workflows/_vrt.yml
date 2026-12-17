@@ -1,31 +1,56 @@
 name: Visual Regression Test
 
-# puppeteer(高 DPI)でスクリーンショットを取得し、reg-suit で差分検出する。
-# 撮影は CPU(SwiftShader)律速なので、build → capture(matrix で分割)→ vrt(集約して reg-suit)に分け、
-# ランナーを増やして並列化する。
-# - reg-keygen-git-hash-plugin: git 履歴から比較対象のベースコミットを特定
-# - reg-publish-s3-plugin: 期待値スナップショット / 実行結果 / レポートを R2(S3 互換) で授受
-# - reg-notify-github-plugin: PR コメントと commit status で結果を通知
+# Vitest のブラウザモード (@storybook/addon-vitest) で各 story を撮影し、toMatchScreenshot で main のベースラインと比較する。
+# 撮影は CPU (SwiftShader) 律速なので、ストーリーのファイルを matrix で分割してランナーを増やし並列化する。
+# - mode: compare  (PR)   R2 から main の最新ベースラインを戻して比較し、差分をレポートとして R2 に置く
+# - mode: baseline (main) 参照画像を作り直し、R2 のベースラインとして公開する
+# 画像の置き場は R2 (S3 互換) の chlorophyll/vrt/vitest/ 配下:
+#   baselines/<commit>/<viewport>/<storyId>.png   main の各コミットのベースライン
+#   baselines/latest                                最新ベースラインのコミット
+#   reports/<PR 番号>/<run_id>-<attempt>/          PR ごとの差分レポート (index.html)
 on:
   workflow_call:
+    inputs:
+      mode:
+        description: "compare (PR) or baseline (main)"
+        type: string
+        required: true
+    outputs:
+      changed:
+        value: ${{ jobs.report.outputs.changed }}
+      new:
+        value: ${{ jobs.report.outputs.new }}
+      deleted:
+        value: ${{ jobs.report.outputs.deleted }}
+      errors:
+        value: ${{ jobs.report.outputs.errors }}
+      passed:
+        value: ${{ jobs.report.outputs.passed }}
+      has_baseline:
+        value: ${{ jobs.report.outputs.has_baseline }}
+      # 公開 URL は secret なので出力に含められない (GitHub が伏せて捨てる)。バケット内のパスだけを渡す
+      report_path:
+        value: ${{ jobs.report.outputs.report_path }}
 
 env:
-  # R2(S3 互換) の接続先。reg-publish-s3-plugin が AWS SDK 経由で参照する。
-  # バケット・エンドポイント・公開 URL・認証情報は同じ組の MORINOPARTY_CI_* から揃えて取る
+  # R2 (S3 互換) の接続先。バケット・エンドポイント・公開 URL・認証情報は同じ組の MORINOPARTY_CI_* から揃えて取る
   AWS_EC2_METADATA_DISABLED: true
   AWS_REGION: ${{ secrets.MORINOPARTY_CI_AWS_REGION }}
-  # regconfig.json が ${VAR} で展開する値
   S3_UPLOAD_BUCKET: ${{ secrets.MORINOPARTY_CI_S3_UPLOAD_BUCKET }}
   S3_ENDPOINT: ${{ secrets.MORINOPARTY_CI_S3_ENDPOINT }}
-  # 公開ベース URL (例: https://pub-xxx.r2.dev、末尾スラッシュなし)。レポート URL の組み立てに使う
+  # 公開ベース URL (例: https://pub-xxx.r2.dev、末尾スラッシュなし)。レポートと参照画像の URL の組み立てに使う
   S3_PUBLIC_URL: ${{ secrets.MORINOPARTY_CI_S3_PUBLIC_URL }}
-  REG_NOTIFY_GITHUB_CLIENT_ID: ${{ secrets.REG_NOTIFY_GITHUB_CLIENT_ID }}
+  VRT_PREFIX: chlorophyll/vrt/vitest
+  SHARD_TOTAL: 3
 
 jobs:
-  # Storybook のビルドは 1 回だけ行い、各撮影ジョブに配る
-  build:
+  capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
 
@@ -38,145 +63,171 @@ jobs:
           run-install: |
             args: ["--frozen-lockfile"]
 
-      # Vite Task の結果 (Storybook のビルド) を run をまたいで再利用する。install が作る node_modules に戻すので install の後に置く。
-      # 入力の変化は Vite Task が判定するため、key には run ごとの値だけを入れて最新のものを戻す。
-      # 同じ run で並行する他のジョブと key が重ならないよう、ジョブごとの名前を入れる
-      - name: Restore Vite Task cache
-        id: task-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: node_modules/.vite/task-cache
-          key: vite-task-${{ runner.os }}-${{ runner.arch }}-vrt-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            vite-task-${{ runner.os }}-${{ runner.arch }}-
-
-      # build:storybook は vite.config.ts の build-storybook タスクを実行し、
-      # 入力が変わっていなければ前回の storybook-static をキャッシュから戻す
-      - name: Build Storybook
-        run: pnpm run build:storybook
-
-      # 後続の手順が失敗してもキャッシュを残せるよう、ビルド直後に保存する
-      - name: Save Vite Task cache
-        uses: actions/cache/save@v6
-        with:
-          path: node_modules/.vite/task-cache
-          key: ${{ steps.task-cache.outputs.cache-primary-key }}
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: storybook-static
-          path: storybook/storybook-static
-          retention-days: 1
-
-  # ストーリーを VRT_SHARD で分割し、ランナーごとに担当分だけを撮影する
-  capture:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: true
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6]
-    steps:
-      - uses: actions/checkout@v7
-
-      # Vite+ (vp)、Node (.node-version)、pnpm (package.json の packageManager) をまとめて入れる。
-      # vp のバージョンは catalog の vite-plus から決まる
-      - uses: voidzero-dev/setup-vp@v1.22.1
-        with:
-          node-version-file: .node-version
-          cache: true # pnpm store を lockfile ごとにキャッシュ
-          run-install: false # Puppeteer のキャッシュを戻してから --frozen-lockfile 付きで install する
-
-      - name: Cache Puppeteer Chromium
+      - name: Cache Playwright browsers
+        id: playwright-cache
         uses: actions/cache@v6
         with:
-          path: ~/.cache/puppeteer
-          key: puppeteer-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      # Vitest のブラウザモード (@vitest/browser-playwright) が使う chromium を入れる
+      - name: Install Playwright Browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm --filter @chlorophyll/storybook exec playwright install chromium --with-deps
 
-      # pnpm のストアキャッシュがあると install 時の postinstall がスキップされ
-      # Chromium が未取得になることがあるため、明示的に取得する(冪等・有れば即終了)
-      - name: Ensure Puppeteer Chromium
-        run: pnpm --filter @chlorophyll/storybook exec puppeteer browsers install chrome
+      - name: Install Playwright system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm --filter @chlorophyll/storybook exec playwright install-deps chromium
 
-      - uses: actions/download-artifact@v8
-        with:
-          name: storybook-static
-          path: storybook/storybook-static
-
-      # puppeteer でビルド済み Storybook を巡回し、担当分を高 DPI で __screenshots__ に保存
-      # 1 台の中で複数ページを同時に撮ると、ブラウザ全体が止まる区間が出たうえ、
-      # 描画の揺れで画素差分が増えた(直列同士 4 枚 → 並列 20〜28 枚)。
-      # 並列化はランナーを分けることで行い、ジョブの中は直列で撮る
-      - name: Capture screenshots
+      # PR では main の最新ベースラインを .vrt/reference に戻す。
+      # Dependabot の PR などで secret が無いときはベースライン無しとして撮影だけ行う
+      - name: Download baseline
+        if: inputs.mode == 'compare' && env.S3_UPLOAD_BUCKET != ''
+        working-directory: storybook
         env:
-          VRT_SHARD: ${{ matrix.shard }}/6
-          VRT_CONCURRENCY: 1
-        run: pnpm --filter @chlorophyll/storybook vrt:capture
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: screenshots-${{ matrix.shard }}
-          path: storybook/__screenshots__
-          retention-days: 1
-
-  # 全シャードの撮影結果を 1 つにまとめ、reg-suit でベースラインと比較する
-  vrt:
-    if: github.actor != 'dependabot[bot]'
-    needs: capture
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          # reg-keygen-git-hash-plugin がベースコミットを辿るため全履歴が必要
-          fetch-depth: 0
-
-      # PR では checkout がマージコミットを detached HEAD で取得し、
-      # reg-keygen-git-hash-plugin がブランチ名を取得できず落ちる。
-      # HEAD を名前付きブランチに戻して回避する(PR: head_ref / push: ref_name)。
-      - name: Restore branch name for reg-keygen (detached HEAD workaround)
-        env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-        run: git checkout -B "$BRANCH"
-
-      # Vite+ (vp)、Node (.node-version)、pnpm (package.json の packageManager) をまとめて入れ、
-      # lockfile を固定したまま install する。vp のバージョンは catalog の vite-plus から決まる
-      - uses: voidzero-dev/setup-vp@v1.22.1
-        with:
-          node-version-file: .node-version
-          cache: true # pnpm store を lockfile ごとにキャッシュ
-          run-install: |
-            args: ["--frozen-lockfile"]
-
-      # シャードごとの __screenshots__ はパスが重ならないので、そのまま 1 つのディレクトリに重ねる
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: screenshots-*
-          path: storybook/__screenshots__
-          merge-multiple: true
-
-      # reg-suit がベースラインと比較し、結果を R2 へ公開して GitHub に通知する
-      - name: Run reg-suit
-        env:
-          # 認証情報はアップロードするこのステップだけに渡す
           AWS_ACCESS_KEY_ID: ${{ secrets.MORINOPARTY_CI_AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.MORINOPARTY_CI_AWS_SECRET_ACCESS_KEY }}
         run: |
-          # regconfig.json は未設定の値を "undefined" という文字列に展開するため、
-          # secret が空のまま進むと誤ったバケットや URL を使ってしまう。ここで止める
-          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION S3_ENDPOINT S3_UPLOAD_BUCKET S3_PUBLIC_URL; do
+          mkdir -p .vrt/reference
+          if aws s3 cp --endpoint-url "$S3_ENDPOINT" "s3://$S3_UPLOAD_BUCKET/$VRT_PREFIX/baselines/latest" .vrt/baseline-commit.txt; then
+            commit="$(tr -d '[:space:]' < .vrt/baseline-commit.txt)"
+            aws s3 sync --only-show-errors --endpoint-url "$S3_ENDPOINT" "s3://$S3_UPLOAD_BUCKET/$VRT_PREFIX/baselines/$commit/" .vrt/reference/
+            echo "Using baseline of $commit ($(find .vrt/reference -name '*.png' | wc -l) images)"
+          else
+            echo "::warning::No VRT baseline found on R2; every story is reported as new"
+            rm -f .vrt/baseline-commit.txt
+          fi
+          # レポートで「消えた story」を見つけるため、比較に使ったベースラインの一覧を残す
+          (cd .vrt/reference && find . -name '*.png' | sed 's|^\./||' | sort) > .vrt/baseline-files.txt
+
+      # 差分があってもジョブは失敗させず、結果は JSON から report ジョブがまとめる
+      - name: Capture and compare screenshots
+        id: test
+        continue-on-error: true
+        working-directory: storybook
+        env:
+          MODE: ${{ inputs.mode }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          args=(--project 'vrt-*' --shard="$SHARD/$SHARD_TOTAL" --reporter=default --reporter=json --outputFile.json=".vrt/results/shard-$SHARD.json")
+          # baseline では参照画像を作り直す (差分があっても失敗にしない)
+          if [ "$MODE" = "baseline" ]; then args+=(--update); fi
+          pnpm exec vitest run "${args[@]}"
+
+      # 結果の JSON が無いのは差分ではなく実行自体の失敗なので、ここで止める
+      - name: Check results
+        run: test -f storybook/.vrt/results/shard-${{ matrix.shard }}.json
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vrt-${{ matrix.shard }}
+          # compare では結果と差分画像 (新規の story の画像も <storyId>-reference.png としてここに出る)、
+          # baseline では作り直した参照画像を渡す
+          path: |
+            storybook/.vrt/results
+            storybook/.vrt/baseline-files.txt
+            storybook/.vrt/baseline-commit.txt
+            ${{ inputs.mode == 'compare' && 'storybook/.vrt/diff' || 'storybook/.vrt/reference' }}
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+
+  # PR: 全シャードの結果をまとめ、レポートを R2 に置いて件数を pr-check の統合コメントに渡す
+  report:
+    if: inputs.mode == 'compare' && !cancelled()
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      changed: ${{ steps.report.outputs.changed }}
+      new: ${{ steps.report.outputs.new }}
+      deleted: ${{ steps.report.outputs.deleted }}
+      errors: ${{ steps.report.outputs.errors }}
+      passed: ${{ steps.report.outputs.passed }}
+      has_baseline: ${{ steps.report.outputs.has_baseline }}
+      report_path: ${{ steps.upload.outputs.report_path }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+
+      # シャードごとの .vrt はパスが重ならない (baseline-files.txt などは全シャードで同じ内容) ので、1 つに重ねる
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: vrt-*
+          path: storybook/.vrt
+          merge-multiple: true
+
+      - name: Build report
+        id: report
+        working-directory: storybook
+        env:
+          REPORT_PATH: ${{ env.VRT_PREFIX }}/reports/${{ github.event.number }}/${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          if [ -n "$S3_PUBLIC_URL" ]; then
+            export VRT_REPORT_URL="${S3_PUBLIC_URL%/}/$REPORT_PATH"
+            if [ -f .vrt/baseline-commit.txt ]; then
+              commit="$(tr -d '[:space:]' < .vrt/baseline-commit.txt)"
+              export VRT_BASELINE_URL="${S3_PUBLIC_URL%/}/$VRT_PREFIX/baselines/$commit"
+            fi
+          fi
+          node scripts/vrt-report.mjs
+          cat .vrt/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Dependabot の PR などで secret が無いときはレポートを置かない (要約はジョブサマリーに残る)
+      - name: Upload report
+        id: upload
+        if: env.S3_UPLOAD_BUCKET != ''
+        working-directory: storybook
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.MORINOPARTY_CI_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.MORINOPARTY_CI_AWS_SECRET_ACCESS_KEY }}
+          REPORT_PATH: ${{ env.VRT_PREFIX }}/reports/${{ github.event.number }}/${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          aws s3 cp --recursive --only-show-errors --endpoint-url "$S3_ENDPOINT" .vrt/report "s3://$S3_UPLOAD_BUCKET/$REPORT_PATH/"
+          echo "report_path=$REPORT_PATH" >> "$GITHUB_OUTPUT"
+
+  # main: 全シャードの参照画像をこのコミットのベースラインとして公開し、latest を差し替える
+  publish:
+    if: inputs.mode == 'baseline'
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: vrt-*
+          path: vrt
+          merge-multiple: true
+
+      - name: Publish baseline
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.MORINOPARTY_CI_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.MORINOPARTY_CI_AWS_SECRET_ACCESS_KEY }}
+        run: |
+          # secret が空のまま進むと誤ったバケットや URL を使ってしまうため、ここで止める
+          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION S3_ENDPOINT S3_UPLOAD_BUCKET; do
             if [ -z "${!name}" ]; then
               echo "::error::$name is empty (check the MORINOPARTY_CI_* organization secrets)"
               exit 1
             fi
           done
 
-          # reg-publish-s3-plugin の customDomain は https:// を付けずに渡す必要があるため、スキームを外す
-          public_host="${S3_PUBLIC_URL#https://}"
-          export S3_PUBLIC_HOST="${public_host%/}"
+          count="$(find vrt/reference -name '*.png' | wc -l)"
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No reference screenshots were captured"
+            exit 1
+          fi
 
-          pnpm --filter @chlorophyll/storybook vrt:run
+          # 撮影に失敗した story は参照画像が欠けるため、PR では「新規」として表示される。気付けるよう警告を出す
+          failed="$(jq -s '[.[].numFailedTests] | add' vrt/results/*.json)"
+          if [ "$failed" -gt 0 ]; then
+            echo "::warning::$failed stories failed while capturing the baseline"
+          fi
+
+          aws s3 cp --recursive --only-show-errors --endpoint-url "$S3_ENDPOINT" vrt/reference "s3://$S3_UPLOAD_BUCKET/$VRT_PREFIX/baselines/$GITHUB_SHA/"
+          echo "$GITHUB_SHA" > latest
+          aws s3 cp --only-show-errors --endpoint-url "$S3_ENDPOINT" latest "s3://$S3_UPLOAD_BUCKET/$VRT_PREFIX/baselines/latest"
+          echo "Published $count reference screenshots as the baseline of $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

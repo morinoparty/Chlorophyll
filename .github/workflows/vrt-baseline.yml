@@ -1,7 +1,7 @@
 name: VRT Baseline
 
-# main へのマージ後にスナップショットを取得し、reg-suit のベースラインとして R2 へ公開する。
-# 以降の PR はこのコミットのスナップショットを期待値として比較する。
+# main へのマージ後に各 story を撮影し直し、VRT のベースラインとして R2 へ公開する。
+# 以降の PR はこのコミットの画像を期待値として比較する。
 on:
   push:
     branches: [main]
@@ -20,4 +20,6 @@ permissions:
 jobs:
   vrt:
     uses: ./.github/workflows/_vrt.yml
+    with:
+      mode: baseline
     secrets: inherit

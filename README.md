@@ -22,7 +22,7 @@ React component library and design token system for Morino Party (もりのパ�
 - Ark UI
 - Three.js (`^0.156.0`) / React Three Fiber / `skinview3d`
 - [Vite+](https://viteplus.dev) 1.7 (Vite 8 + Rolldown, Oxlint / Oxfmt, Vite Task)
-- Storybook 10 (with Playwright and `reg-suit` for component tests and VRT)
+- Storybook 11 (with `@storybook/addon-vitest` for accessibility tests and VRT via Vitest browser mode `toMatchScreenshot`)
 - Fumadocs / TanStack Start (documentation site)
 - Cloudflare Workers (`cf`)
 

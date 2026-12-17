@@ -46,9 +46,11 @@ jobs:
         run: pnpm run check:ci
 
   # VRT・Preview・A11y を並行実行
-  # VRT は reg-suit + reg-notify-github-plugin が独立して PR コメント / commit status を通知する
+  # VRT は main のベースラインと比較し、件数とレポートの URL を統合コメントに渡す
   vrt:
     uses: ./.github/workflows/_vrt.yml
+    with:
+      mode: compare
     secrets: inherit
 
   preview:
@@ -126,9 +128,8 @@ jobs:
           echo "diff_percent=$PERCENT" >> "$GITHUB_OUTPUT"
 
   # PRに統合レポートをコメント
-  # VRT は reg-notify-github-plugin が別コメント / commit status で通知するため、ここでは扱わない
   comment:
-    needs: [setup, preview, a11y, bundle-size]
+    needs: [setup, preview, a11y, vrt, bundle-size]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
@@ -145,6 +146,16 @@ jobs:
           A11Y_RESULT: ${{ needs.a11y.outputs.test_result }}
           A11Y_CONCLUSION: ${{ needs.a11y.result }}
           PREVIEW_CONCLUSION: ${{ needs.preview.result }}
+          VRT_CHANGED: ${{ needs.vrt.outputs.changed || '0' }}
+          VRT_NEW: ${{ needs.vrt.outputs.new || '0' }}
+          VRT_DELETED: ${{ needs.vrt.outputs.deleted || '0' }}
+          VRT_ERRORS: ${{ needs.vrt.outputs.errors || '0' }}
+          VRT_PASSED: ${{ needs.vrt.outputs.passed || '0' }}
+          VRT_HAS_BASELINE: ${{ needs.vrt.outputs.has_baseline }}
+          VRT_REPORT_PATH: ${{ needs.vrt.outputs.report_path }}
+          # VRT レポートを置いた R2 の公開 URL (_vrt.yml からは secret を含む URL を出力で受け取れないため、ここで組み立てる)
+          S3_PUBLIC_URL: ${{ secrets.MORINOPARTY_CI_S3_PUBLIC_URL }}
+          VRT_CONCLUSION: ${{ needs.vrt.result }}
           PKG_MAIN_SIZE: ${{ needs.bundle-size.outputs.main_size }}
           PKG_PR_SIZE: ${{ needs.bundle-size.outputs.pr_size }}
           PKG_DIFF_SIZE: ${{ needs.bundle-size.outputs.diff_size }}
@@ -195,11 +206,27 @@ jobs:
             echo ""
             echo "### 🧪 Test Results"
             echo ""
-            echo "> Visual Regression Test の結果は reg-suit が別途コメント / commit status で通知します。"
-            echo ""
             echo "| Test | ✅ Passed | ❌ Failed | ⏭️ Skipped | Total | Status |"
             echo "|------|-----------|-----------|------------|-------|--------|"
             echo "| Accessibility | ${A11Y_PASSED} | ${A11Y_FAILED} | ${A11Y_SKIPPED} | ${A11Y_TOTAL} | ${A11Y_STATUS} |"
+            echo ""
+            echo "#### 🖼️ Visual Regression Test"
+            echo ""
+            if [ "$VRT_CONCLUSION" = "success" ]; then
+              if [ "$VRT_HAS_BASELINE" != "true" ]; then
+                echo "> ⚠️ main にベースラインが無いため、すべての story を新規として扱っています。"
+                echo ""
+              fi
+              echo "| ✏️ Changed | ✨ New | 🗑️ Deleted | ❌ Errors | ✅ Passed |"
+              echo "|---|---|---|---|---|"
+              echo "| ${VRT_CHANGED} | ${VRT_NEW} | ${VRT_DELETED} | ${VRT_ERRORS} | ${VRT_PASSED} |"
+              if [ -n "$VRT_REPORT_PATH" ] && [ -n "$S3_PUBLIC_URL" ] && [ $((VRT_CHANGED + VRT_NEW + VRT_DELETED + VRT_ERRORS)) -gt 0 ]; then
+                echo ""
+                echo "📄 [VRT report](${S3_PUBLIC_URL%/}/${VRT_REPORT_PATH}/index.html) (差分のある story の一覧はジョブサマリーにもあります)"
+              fi
+            else
+              echo "⚠️ Visual regression test did not finish (${VRT_CONCLUSION})."
+            fi
             echo ""
             echo "---"
             echo ""

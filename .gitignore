@@ -39,12 +39,11 @@ generated
 **/reports/*
 **/storybook-static/*
 
-# Visual Regression Test (storycap + reg-suit)
-# storycap が出力するスクリーンショットと reg-suit の作業ディレクトリ
-**/__screenshots__/
-**/.reg/
-
-**/storycap/*
+# Visual Regression Test (Vitest の toMatchScreenshot)
+# CI で R2 から戻すベースライン画像と、比較で書き出される差分画像
+**/.vrt/
+# toMatchScreenshot などが書き出す添付ファイル
+**/.vitest/
 
 **/chrome/*
 
