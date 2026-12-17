@@ -17,6 +17,19 @@ overrides:
   jest-runtime: ~30.5.2
   # 依存が参照する vite も Vite+ のコアに揃え、vite が二重に入らないようにする
   vite@*: "catalog:"
+  # Dependabot のセキュリティアラート対策。親パッケージの最新版がまだ古いメジャーを要求しているため上書きする
+  # reg-cli 0.18.16 (最新) が cross-spawn 7.0.6 を固定している。cross-spawn 7.1.1 で修正
+  cross-spawn@<7.1.1: ^7.1.1
+  # svgo 4.1.0 (最新) が css-what ^7 を要求する。css-what 8.1.0 で修正
+  css-what@<8.1.0: ^8.1.0
+  # reg-suit (inquirer 8 → external-editor) が tmp 0.0.x を要求する。tmp 0.2.6 で修正
+  tmp@<0.2.6: ^0.2.6
+  # @storybook/test-runner / nyc / jest-junit / reg-publish-s3-plugin が uuid 8, 9 を要求する。uuid 11.1.1 で修正 (いずれも名前付き import のみ)
+  uuid@<11.1.1: ^11.1.1
+  # jest (test-exclude 7, @jest/reporters) と rimraf 5 が glob 10, 13 を要求する。glob 14.0.6 で修正 (名前付き API のみ利用)
+  # glob 7 は利用側 (nyc, reg-cli など) が旧 API を使うため上書きしない
+  glob@>=9.0.0 <14.0.6: ^14.0.6
+  minimatch@>=7.0.0 <11.0.8: ^11.0.8
 
 peerDependencyRules:
   # vite-plus-core の版番号は各プラグインの peer 範囲 (vite ^8 など) に一致しないため許可する
