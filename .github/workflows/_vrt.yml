@@ -28,8 +28,9 @@ on:
         value: ${{ jobs.report.outputs.passed }}
       has_baseline:
         value: ${{ jobs.report.outputs.has_baseline }}
-      report_url:
-        value: ${{ jobs.report.outputs.report_url }}
+      # 公開 URL は secret なので出力に含められない (GitHub が伏せて捨てる)。バケット内のパスだけを渡す
+      report_path:
+        value: ${{ jobs.report.outputs.report_path }}
 
 env:
   # R2 (S3 互換) の接続先。バケット・エンドポイント・公開 URL・認証情報は同じ組の MORINOPARTY_CI_* から揃えて取る
@@ -157,7 +158,7 @@ jobs:
       errors: ${{ steps.report.outputs.errors }}
       passed: ${{ steps.report.outputs.passed }}
       has_baseline: ${{ steps.report.outputs.has_baseline }}
-      report_url: ${{ steps.report.outputs.report_url }}
+      report_path: ${{ steps.upload.outputs.report_path }}
     steps:
       - uses: actions/checkout@v7
 
@@ -180,7 +181,6 @@ jobs:
         run: |
           if [ -n "$S3_PUBLIC_URL" ]; then
             export VRT_REPORT_URL="${S3_PUBLIC_URL%/}/$REPORT_PATH"
-            echo "report_url=$VRT_REPORT_URL/index.html" >> "$GITHUB_OUTPUT"
             if [ -f .vrt/baseline-commit.txt ]; then
               commit="$(tr -d '[:space:]' < .vrt/baseline-commit.txt)"
               export VRT_BASELINE_URL="${S3_PUBLIC_URL%/}/$VRT_PREFIX/baselines/$commit"
@@ -191,13 +191,16 @@ jobs:
 
       # Dependabot の PR などで secret が無いときはレポートを置かない (要約はジョブサマリーに残る)
       - name: Upload report
+        id: upload
         if: env.S3_UPLOAD_BUCKET != ''
         working-directory: storybook
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.MORINOPARTY_CI_AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.MORINOPARTY_CI_AWS_SECRET_ACCESS_KEY }}
           REPORT_PATH: ${{ env.VRT_PREFIX }}/reports/${{ github.event.number }}/${{ github.run_id }}-${{ github.run_attempt }}
-        run: aws s3 cp --recursive --only-show-errors --endpoint-url "$S3_ENDPOINT" .vrt/report "s3://$S3_UPLOAD_BUCKET/$REPORT_PATH/"
+        run: |
+          aws s3 cp --recursive --only-show-errors --endpoint-url "$S3_ENDPOINT" .vrt/report "s3://$S3_UPLOAD_BUCKET/$REPORT_PATH/"
+          echo "report_path=$REPORT_PATH" >> "$GITHUB_OUTPUT"
 
   # main: 全シャードの参照画像をこのコミットのベースラインとして公開し、latest を差し替える
   publish:
