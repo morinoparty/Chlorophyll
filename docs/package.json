@@ -28,7 +28,6 @@
         "fumadocs-mdx": "^16.1.2",
         "fumadocs-ui": "^16.20.4",
         "lucide-react": "^1.91.0",
-        "mdx": "^0.3.1",
         "motion": "^15.0.2",
         "path-browserify": "^1.0.1",
         "react": "^19.3.1",
