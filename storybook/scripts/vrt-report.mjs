@@ -3,7 +3,7 @@
 // 入力 (CI では各シャードの成果物を .vrt に重ねてから実行する):
 //   .vrt/results/*.json   Vitest の JSON レポーター出力 (シャードごと)
 //   .vrt/diff/<viewport>/<storyId>-{actual,diff}.png   比較で差分が出た story の画像
-//   .vrt/new/<viewport>/<storyId>.png   新規の story で書き出された画像 (ローカルでは .vrt/reference を見る)
+//   .vrt/diff/<viewport>/<storyId>-reference.png   新規の story で書き出された画像 (ローカルでは .vrt/reference を見る)
 //   .vrt/baseline-files.txt   比較に使ったベースラインの画像一覧 (<viewport>/<storyId>.png、無ければベースライン無し)
 // 環境変数:
 //   VRT_BASELINE_URL   ベースライン画像の公開 URL の先頭 (無ければ参照画像へのリンクを付けない)
@@ -92,13 +92,14 @@ async function collectImages(entries) {
     for (const entry of entries) {
         const images = {};
         for (const kind of ["actual", "diff"]) {
-            // 新規の story は比較せずに参照画像として書き出されるので、それを撮影結果として載せる
-            // (CI では各シャードが新規分だけを .vrt/new に移して渡す)
+            // 新規の story は比較せずに撮影結果だけが書き出されるので、それを載せる。
+            // CI (CI=true) では .vrt/diff に <storyId>-reference.png として、ローカルでは .vrt/reference に書き出される
             const src =
                 entry.status === "new" && kind === "actual"
-                    ? ["new", "reference"]
-                          .map((dir) => join(VRT_DIR, dir, entry.viewport, `${fileName(entry.storyId)}.png`))
-                          .find((path) => existsSync(path))
+                    ? [
+                          join(VRT_DIR, "diff", entry.viewport, `${fileName(entry.storyId)}-reference.png`),
+                          join(VRT_DIR, "reference", entry.viewport, `${fileName(entry.storyId)}.png`),
+                      ].find((path) => existsSync(path))
                     : join(VRT_DIR, "diff", entry.viewport, `${fileName(entry.storyId)}-${kind}.png`);
             if (!src || !existsSync(src)) continue;
             const rel = `images/${entry.viewport}/${fileName(entry.storyId)}-${kind}.png`;

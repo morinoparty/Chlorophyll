@@ -118,29 +118,16 @@ jobs:
       - name: Check results
         run: test -f storybook/.vrt/results/shard-${{ matrix.shard }}.json
 
-      # 新規の story はベースラインと比べずに .vrt/reference へ書き出される。
-      # ダウンロードしたベースラインまで渡すと重いので、新しく増えた画像だけを .vrt/new に移してレポートに渡す
-      - name: Collect new screenshots
-        if: inputs.mode == 'compare'
-        working-directory: storybook/.vrt
-        run: |
-          touch baseline-files.txt
-          (cd reference 2>/dev/null && find . -name '*.png' | sed 's|^\./||' | sort) > captured-files.txt || true
-          comm -13 baseline-files.txt captured-files.txt | while read -r path; do
-            mkdir -p "new/$(dirname "$path")"
-            cp "reference/$path" "new/$path"
-          done
-
       - uses: actions/upload-artifact@v7
         with:
           name: vrt-${{ matrix.shard }}
-          # compare では結果と差分画像、baseline では作り直した参照画像を渡す
+          # compare では結果と差分画像 (新規の story の画像も <storyId>-reference.png としてここに出る)、
+          # baseline では作り直した参照画像を渡す
           path: |
             storybook/.vrt/results
             storybook/.vrt/baseline-files.txt
             storybook/.vrt/baseline-commit.txt
             ${{ inputs.mode == 'compare' && 'storybook/.vrt/diff' || 'storybook/.vrt/reference' }}
-            ${{ inputs.mode == 'compare' && 'storybook/.vrt/new' || '' }}
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 3
