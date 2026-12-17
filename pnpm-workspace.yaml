@@ -24,12 +24,11 @@ overrides:
   css-what@<8.1.0: ^8.1.0
   # reg-suit (inquirer 8 → external-editor) が tmp 0.0.x を要求する。tmp 0.2.6 で修正
   tmp@<0.2.6: ^0.2.6
-  # @storybook/test-runner / nyc / jest-junit / reg-publish-s3-plugin が uuid 8, 9 を要求する。uuid 11.1.1 で修正 (いずれも名前付き import のみ)
+  # reg-publish-s3-plugin が uuid 9 を要求する。uuid 11.1.1 で修正 (名前付き import のみ)
   uuid@<11.1.1: ^11.1.1
-  # jest (test-exclude 7, @jest/reporters) と rimraf 5 が glob 10, 13 を要求する。glob 14.0.6 で修正 (名前付き API のみ利用)
-  # glob 7 は利用側 (nyc, reg-cli など) が旧 API を使うため上書きしない
+  # reg-suit-core の rimraf 5 が glob 10 を要求する。glob 14.0.6 で修正 (名前付き API のみ利用)
+  # glob 7 は利用側 (reg-cli, reg-suit-util) が旧 API を使うため上書きしない
   glob@>=9.0.0 <14.0.6: ^14.0.6
-  minimatch@>=7.0.0 <11.0.8: ^11.0.8
 
 peerDependencyRules:
   # vite-plus-core の版番号は各プラグインの peer 範囲 (vite ^8 など) に一致しないため許可する

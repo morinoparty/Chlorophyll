@@ -42,7 +42,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
-      # test-storybook uses the same Playwright version as @chlorophyll/storybook (chromium headless shell)
+      # Vitest のブラウザモード (@vitest/browser-playwright) が使う chromium を入れる
       - name: Install Playwright Browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm --filter @chlorophyll/storybook exec playwright install chromium --with-deps
@@ -51,34 +51,12 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm --filter @chlorophyll/storybook exec playwright install-deps chromium
 
-      # Vite Task の結果 (Storybook のビルド) を run をまたいで再利用する。install が作る node_modules に戻すので install の後に置く。
-      # 入力の変化は Vite Task が判定するため、key には run ごとの値だけを入れて最新のものを戻す。
-      # 同じ run で並行する他のジョブと key が重ならないよう、ジョブごとの名前を入れる
-      - name: Restore Vite Task cache
-        id: task-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: node_modules/.vite/task-cache
-          key: vite-task-${{ runner.os }}-${{ runner.arch }}-a11y-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            vite-task-${{ runner.os }}-${{ runner.arch }}-
-
-      # build:storybook は vite.config.ts の build-storybook タスクを実行し、
-      # 入力が変わっていなければ前回の storybook-static をキャッシュから戻す
-      - name: Build Storybook
-        run: pnpm run build:storybook
-
-      # 後続の手順が失敗してもキャッシュを残せるよう、ビルド直後に保存する
-      - name: Save Vite Task cache
-        uses: actions/cache/save@v6
-        with:
-          path: node_modules/.vite/task-cache
-          key: ${{ steps.task-cache.outputs.cache-primary-key }}
-
+      # @storybook/addon-vitest で各 story を Vitest のテストとして実行し、addon-a11y の axe チェックを掛ける。
+      # ビルド済みの Storybook は使わないので、ビルドは行わない
       - name: Test
         id: test
         continue-on-error: true
-        run: pnpm --filter @chlorophyll/storybook test:runner
+        run: pnpm --filter @chlorophyll/storybook test:ci
 
       - name: Publish test results
         uses: mikepenz/action-junit-report@v6
