@@ -71,7 +71,7 @@ jobs:
           # 失敗した実行や、アーティファクトが期限切れの実行は飛ばし、新しい順に探す
           fetch_baseline() {
             local runs run commit count
-            runs="$(gh run list --workflow vrt-baseline.yml --branch main --status success --limit 10 \
+            runs="$(gh run list --workflow vrt-baseline.yml --branch test/vrt-real-baselines --status success --limit 10 \
               --json databaseId,headSha --jq '.[] | "\(.databaseId) \(.headSha)"')" || return 1
             while read -r run commit; do
               [ -n "$run" ] || continue
