@@ -52,7 +52,6 @@ jobs:
     uses: ./.github/workflows/_vrt.yml
     with:
       mode: compare
-    secrets: inherit
 
   preview:
     if: github.actor != 'dependabot[bot]'
