@@ -1,4 +1,5 @@
-# Dependabot の PR を、その head commit で PR Check (lint / VRT / a11y テスト) がすべて成功したあとにだけ squash マージする。
+# Dependabot の PR を、その head commit で PR Check (lint / VRT / a11y テスト) がすべて成功し、
+# VRT が main のベースラインと比較して差分が 1 件も無かったときにだけ squash マージする。
 # gh pr merge --auto はブランチ保護の必須チェックしか待たないため使わない。代わりに、対象のワークフローのどれかが
 # 終わるたびに、同じ commit で必須のワークフローがすべて成功しているかを確かめてからマージする。
 # CI はビルドまでで、挙動のテストはない。そのため patch / minor の更新だけをマージし、major は手で見る。
@@ -7,14 +8,27 @@
 # workflow_run では動かないため、ここで直接読む。
 # マージは GitHub App のトークンで行う。そのため push のワークフローが main で起動し、.github/workflows を変える PR もマージできる。
 #
+# VRT は差分があっても PR Check を失敗させないため、vrt ジョブで結果を読んで判断する。
+# 差分がある、比較できていない、結果が読めない、のどれでもマージせず、理由と画像付きレポートの URL を PR にコメントする。
+# 人が見て問題なければ、その PR を通常どおりマージする。
+#
 # workflow_run は既定のブランチにあるこのファイルで動き、書き込み権限を持つ。
-# PR のコードは checkout も実行もしない。
+# PR のコードは checkout も実行もしない。PR の実行が作ったアーティファクト (結果の JSON と画像) はデータとしてだけ読み、
+# 件数の集計とレポートの HTML 作成は既定のブランチの storybook/scripts/vrt-report.mjs で行う。
+# story を撮影するのは PR のコードなので、悪意のある依存が撮影結果そのものを偽ることまでは防げない。
 name: Dependabot auto-merge
 
 on:
   workflow_run:
     workflows: ["PR Check"]
     types: [completed]
+  # 確認用。指定した PR Check の実行について同じ判定・レポート・コメントを行うが、マージはしない
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "PR Check run ID to evaluate (never merges)"
+        type: string
+        required: true
 
 permissions:
   contents: write
@@ -23,14 +37,193 @@ permissions:
   actions: read
 
 jobs:
+  # VRT の結果を読み直して判定し、差分があればレポートを R2 に置いてコメントする
+  vrt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion != 'cancelled'
+      && github.event.workflow_run.actor.login == 'dependabot[bot]'
+      && github.event.workflow_run.head_repository.full_name == github.repository)
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    outputs:
+      clean: ${{ steps.report.outputs.clean }}
+      conclusion: ${{ steps.target.outputs.conclusion }}
+      head_sha: ${{ steps.target.outputs.head_sha }}
+      head_branch: ${{ steps.target.outputs.head_branch }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+      AWS_EC2_METADATA_DISABLED: true
+      AWS_REGION: ${{ secrets.MORINOPARTY_CI_AWS_REGION }}
+      S3_UPLOAD_BUCKET: ${{ secrets.MORINOPARTY_CI_S3_UPLOAD_BUCKET }}
+      S3_ENDPOINT: ${{ secrets.MORINOPARTY_CI_S3_ENDPOINT }}
+      S3_PUBLIC_URL: ${{ secrets.MORINOPARTY_CI_S3_PUBLIC_URL }}
+      VRT_PREFIX: chlorophyll/vrt/vitest
+      # アーティファクトを展開する場所。checkout したコードとは分ける
+      WORK_DIR: ${{ github.workspace }}/../vrt-artifact
+    steps:
+      # 既定のブランチのコード (手動実行では、実行したブランチのコード)
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      # 対象の実行と、その commit を今の head に持つ open な PR を決める。どれもアーティファクトではなく API から取る
+      - name: Find the pull request
+        id: target
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          run="$(gh api "repos/${GH_REPO}/actions/runs/${RUN_ID}")"
+          jq -e --arg repo "$GH_REPO" \
+            '.path == ".github/workflows/pr-check.yml" and .event == "pull_request" and .head_repository.full_name == $repo' <<< "$run" > /dev/null
+          head_sha="$(jq -r .head_sha <<< "$run")"
+          head_branch="$(jq -r .head_branch <<< "$run")"
+          pr="$(gh api "repos/${GH_REPO}/commits/${head_sha}/pulls" \
+            | jq -r --arg sha "$head_sha" --arg branch "$head_branch" \
+              '[.[] | select(.state == "open" and .head.ref == $branch and .head.sha == $sha)][0].number // empty')"
+          {
+            echo "pr=$pr"
+            echo "head_sha=$head_sha"
+            echo "head_branch=$head_branch"
+            echo "attempt=$(jq -r .run_attempt <<< "$run")"
+            echo "conclusion=$(jq -r .conclusion <<< "$run")"
+          } >> "$GITHUB_OUTPUT"
+          if [ -z "$pr" ]; then
+            echo "::notice::${head_sha::8} を head に持つ open な PR がないため、何もしません"
+          fi
+
+      # 途中のどこで失敗しても clean が空のままになり、マージされない
+      - name: Build the report from the artifacts
+        id: report
+        if: steps.target.outputs.pr != ''
+        continue-on-error: true
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.MORINOPARTY_CI_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.MORINOPARTY_CI_AWS_SECRET_ACCESS_KEY }}
+          REPORT_PATH: ${{ env.VRT_PREFIX }}/reports/${{ steps.target.outputs.pr }}/${{ env.RUN_ID }}-${{ steps.target.outputs.attempt }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$WORK_DIR/.vrt/results" "$WORK_DIR/.vrt/diff"
+          cd "$WORK_DIR"
+
+          # 各シャードの最新のアーティファクトを取り、使うファイルだけを決まった場所に移す
+          artifacts="$(gh api "repos/${GH_REPO}/actions/runs/${RUN_ID}/artifacts?per_page=100")"
+          for shard in 1 2 3; do
+            read -r id size < <(jq -r --arg name "vrt-$shard" \
+              '[.artifacts[] | select(.name == $name and (.expired | not))] | sort_by(.created_at) | last | "\(.id) \(.size_in_bytes)"' <<< "$artifacts")
+            if ! [[ "$id" =~ ^[0-9]+$ ]] || [ "$size" -gt $((200 * 1024 * 1024)) ]; then
+              echo "::error::アーティファクト vrt-$shard が無いか、大きすぎます"
+              exit 1
+            fi
+            gh api "repos/${GH_REPO}/actions/artifacts/$id/zip" > "$shard.zip"
+            unpacked="$(unzip -l "$shard.zip" | awk 'END { print $1 }')"
+            if [ "$unpacked" -gt $((500 * 1024 * 1024)) ]; then
+              echo "::error::アーティファクト vrt-$shard の展開後のサイズが大きすぎます"
+              exit 1
+            fi
+            unzip -q "$shard.zip" -d "shard-$shard"
+            if [ -n "$(find "shard-$shard" -type l)" ]; then
+              echo "::error::アーティファクト vrt-$shard にシンボリックリンクがあります"
+              exit 1
+            fi
+            mv "shard-$shard/results/shard-$shard.json" .vrt/results/
+            if [ -d "shard-$shard/diff" ]; then cp -r "shard-$shard/diff/." .vrt/diff/; fi
+          done
+
+          # 比べた相手のベースラインはアーティファクトからは commit だけを読み、画像の一覧は main だけが書き込む R2 から取る。
+          # 一覧が空なら「比較していない」として扱う
+          commit="$(head -c 100 shard-1/baseline-commit.txt 2> /dev/null | tr -d '[:space:]' || true)"
+          if [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            prefix="$VRT_PREFIX/baselines/$commit/"
+            aws s3api list-objects-v2 --endpoint-url "$S3_ENDPOINT" --bucket "$S3_UPLOAD_BUCKET" --prefix "$prefix" --output json \
+              | jq -r --arg prefix "$prefix" '.Contents // [] | .[].Key | ltrimstr($prefix) | select(endswith(".png"))' > .vrt/baseline-files.txt
+            export VRT_BASELINE_URL="${S3_PUBLIC_URL%/}/${prefix%/}"
+          fi
+
+          export VRT_REPORT_URL="${S3_PUBLIC_URL%/}/$REPORT_PATH"
+          node "$GITHUB_WORKSPACE/storybook/scripts/vrt-report.mjs"
+          cat .vrt/summary.md >> "$GITHUB_STEP_SUMMARY"
+          echo "report_path=$REPORT_PATH" >> "$GITHUB_OUTPUT"
+
+      # 置くのは上のスクリプトが作った index.html と、PNG と確かめた画像だけ
+      - name: Upload the report
+        id: upload
+        if: steps.report.outcome == 'success' && steps.report.outputs.clean != 'true'
+        continue-on-error: true
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.MORINOPARTY_CI_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.MORINOPARTY_CI_AWS_SECRET_ACCESS_KEY }}
+          REPORT_PATH: ${{ steps.report.outputs.report_path }}
+        run: |
+          set -euo pipefail
+          aws s3 cp --recursive --only-show-errors --endpoint-url "$S3_ENDPOINT" "$WORK_DIR/.vrt/report" "s3://$S3_UPLOAD_BUCKET/$REPORT_PATH/"
+
+      - name: Comment that auto-merge is on hold
+        if: steps.target.outputs.pr != '' && steps.report.outputs.clean != 'true'
+        env:
+          PR: ${{ steps.target.outputs.pr }}
+          HEAD_SHA: ${{ steps.target.outputs.head_sha }}
+          REPORT_OUTCOME: ${{ steps.report.outcome }}
+          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
+          REPORT_PATH: ${{ steps.report.outputs.report_path }}
+          HAS_BASELINE: ${{ steps.report.outputs.has_baseline }}
+          CHANGED: ${{ steps.report.outputs.changed }}
+          NEW: ${{ steps.report.outputs.new }}
+          DELETED: ${{ steps.report.outputs.deleted }}
+          ERRORS: ${{ steps.report.outputs.errors }}
+          PASSED: ${{ steps.report.outputs.passed }}
+          JOB_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## ⏸️ VRT の結果により、自動マージを保留しています"
+            echo ""
+            if [ "$REPORT_OUTCOME" != "success" ]; then
+              echo "VRT の結果を読み取れませんでした ([ログ](${JOB_URL}))。見た目が変わっていないことを確かめられていません。"
+            else
+              if [ "$HAS_BASELINE" != "true" ]; then
+                echo "**main のベースラインと比較できていません。** 下の New は差分ではなく、撮影した story の数です。"
+              else
+                echo "main と見た目が違う story、または撮影に失敗した story があります。"
+              fi
+              echo ""
+              echo "| ✏️ Changed | ✨ New | 🗑️ Deleted | ❌ Errors | ✅ Passed |"
+              echo "|---|---|---|---|---|"
+              echo "| ${CHANGED} | ${NEW} | ${DELETED} | ${ERRORS} | ${PASSED} |"
+              echo ""
+              if [ "$UPLOAD_OUTCOME" = "success" ]; then
+                echo "📄 **[変更前・変更後・差分の画像を見る](${S3_PUBLIC_URL%/}/${REPORT_PATH}/index.html)**"
+              else
+                echo "⚠️ 画像付きレポートを公開できませんでした。story の一覧は[ジョブサマリー](${JOB_URL})にあります。"
+              fi
+            fi
+            echo ""
+            echo "確認して問題がなければ、この PR を人が通常どおりマージしてください。"
+            echo ""
+            echo "対象の commit: \`${HEAD_SHA::7}\`"
+          } > comment.md
+          gh pr comment "$PR" --body-file comment.md
+
   merge:
+    needs: vrt
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: >-
-      github.event.workflow_run.event == 'pull_request'
-      && github.event.workflow_run.conclusion == 'success'
-      && github.event.workflow_run.actor.login == 'dependabot[bot]'
-      && github.event.workflow_run.head_repository.full_name == github.repository
+    # VRT で差分が無いと確かめられたときだけ進む。vrt ジョブが失敗・skip したときも動かない
+    if: needs.vrt.result == 'success' && needs.vrt.outputs.clean == 'true' && needs.vrt.outputs.conclusion == 'success'
     concurrency:
       # マージを 1 件ずつ行う
       group: dependabot-auto-merge
@@ -41,6 +234,7 @@ jobs:
     steps:
       - name: Create a GitHub App token
         id: app-token
+        if: github.event_name == 'workflow_run'
         # GITHUB_TOKEN でのマージは push のワークフローを起動せず、.github/workflows を変える PR もマージできない。
         # そのため、マージは GitHub App (moripa-morinoco) のトークンで、このリポジトリだけに絞って行う
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -60,7 +254,7 @@ jobs:
 
           # 成功した commit を head に持つ、Dependabot が作った open な PR を探す
           pr="$(gh api "repos/${GH_REPO}/commits/${HEAD_SHA}/pulls" \
-            --jq "[.[] | select(.state == \"open\" and .user.login == \"dependabot[bot]\" and .head.ref == \"${HEAD_BRANCH}\" and .head.sha == \"${HEAD_SHA}\")][0].number // empty")"
+            --jq "[.[] | select(.state == \"open\" and (${DRY_RUN} or .user.login == \"dependabot[bot]\") and .head.ref == \"${HEAD_BRANCH}\" and .head.sha == \"${HEAD_SHA}\")][0].number // empty")"
           if [ -z "$pr" ]; then
             echo "::notice::${HEAD_SHA::8} を head に持つ open な Dependabot の PR がないため、マージしません"
             exit 0
@@ -95,6 +289,11 @@ jobs:
             exit 0
           fi
 
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "::notice::確認用の実行のため、PR #${pr} はマージしません (条件はすべて満たしています)"
+            exit 0
+          fi
+
           # --match-head-commit で、CI の成功後に head が進んでいたらマージしない
           GH_TOKEN="$MERGE_TOKEN" gh pr merge "$pr" --squash --match-head-commit "$HEAD_SHA"
           echo "merged=true" >> "$GITHUB_OUTPUT"
@@ -103,7 +302,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MERGE_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ needs.vrt.outputs.head_sha }}
+          HEAD_BRANCH: ${{ needs.vrt.outputs.head_branch }}
+          DRY_RUN: ${{ github.event_name != 'workflow_run' }}
           REQUIRED_WORKFLOWS: pr-check.yml
           ALLOW_MISSING: "false"
