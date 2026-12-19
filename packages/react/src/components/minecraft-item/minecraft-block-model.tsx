@@ -198,7 +198,7 @@ const DrawnSignal = ({ onDrawn }: Required<Pick<MinecraftBlockModelProps, "onDra
 // Canvas の実ピクセルサイズへ強制的に合わせ直すため、見た目の大きさは
 // zoom(1 ワールド単位あたりの px 数)でしか調整できない
 const PROJECTED_EXTENT = 1.8;
-const FILL_RATIO = 0.9;
+const FILL_RATIO = 0.6;
 
 // Minecraft のインベントリ GUI と同じ、正投影(パースなし)のブロックを
 // react-three-fiber で実際に立体として描画するコンポーネント。
