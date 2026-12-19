@@ -229,7 +229,7 @@ jobs:
               elif [ $((VRT_CHANGED + VRT_NEW + VRT_DELETED + VRT_ERRORS)) -gt 0 ]; then
                 # Dependabot の PR などで secret が無いときは、レポートを R2 に置けない
                 echo ""
-                echo "📄 差分のある story の一覧は[ジョブサマリー](${RUN_URL})、画像は同じページのアーティファクト (vrt-*) にあります"
+                echo "📄 差分のある story の一覧は[ジョブサマリー](${RUN_URL})にあります。Dependabot の PR では、画像付きのレポートと自動マージの可否をこの後の別のコメントに載せます"
               fi
             else
               echo "⚠️ Visual regression test did not finish (${VRT_CONCLUSION})."
