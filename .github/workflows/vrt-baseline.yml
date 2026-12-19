@@ -1,6 +1,6 @@
 name: VRT Baseline
 
-# main へのマージ後に各 story を撮影し直し、VRT のベースラインとして R2 へ公開する。
+# main へのマージ後に各 story を撮影し直し、VRT のベースラインとして公開する。
 # 以降の PR はこのコミットの画像を期待値として比較する。
 on:
   push:
@@ -13,9 +13,12 @@ on:
       - 'pnpm-lock.yaml'
       - '.github/workflows/_vrt.yml'
       - '.github/workflows/vrt-baseline.yml'
+  # アーティファクトが期限切れ (90 日) になったときに作り直す。main 以外で実行すると、撮影と検査だけを行い公開しない
+  workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read # _vrt.yml の baseline ジョブ (compare のときだけ動く) が求める権限
 
 jobs:
   vrt:

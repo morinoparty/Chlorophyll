@@ -12,6 +12,7 @@ import {
     WaveAnimation,
 } from "skinview3d";
 import { skinViewer as skinViewerRecipe } from "styled-system/recipes";
+import { type RenderHandle, startRender } from "../../lib/render-tracker";
 import { useMinecraftConfig } from "../minecraft-provider";
 import { type Hand, type HeldItem, type HeldItemResolvers, loadHeldItem } from "./held-item";
 import { interpolateSkinViewerPose, PosedAnimation, type SkinViewerJointRotation, type SkinViewerPose } from "./pose";
@@ -123,6 +124,13 @@ const DEFAULT_HEIGHT = 400;
 // アイテムはモデル JSON を親へたどって読むためスキンより遅れやすく、そのまま見せると体だけが先に出る
 const HELD_ITEM_REVEAL_TIMEOUT_MS = 2000;
 
+// 読み込んだものが描かれた後で、描画し終えたことを伝える。
+// skinview3d は毎フレームの描画の最後に次のフレームを予約するので、読み込みの後に予約したこの処理は、
+// 次のフレームで skinview3d の描画より後に呼ばれる
+const reportDrawn = (viewer: SkinViewer3D, renderHandle: RenderHandle) => {
+    requestAnimationFrame(() => renderHandle.done(viewer.canvas));
+};
+
 // 指定した手にアイテムを持たせ、ID や解決関数が変わったら持ち替える。
 // 読み込みは非同期なので、完了前に持ち替え・アンマウントされた場合は結果を捨てて解放する。
 // 倍率は読み込み直さずに、持っているアイテムへそのまま当てる
@@ -153,6 +161,7 @@ const useHeldItem = (
 
         let cancelled = false;
         let heldItem: HeldItem | null = null;
+        const renderHandle = startRender(`SkinViewer ${hand} hand ${id}`);
         loadHeldItem(viewer.playerObject.skin, hand, id, { resolveModel, resolveTexture, resolveItemDefinition })
             .then((loaded) => {
                 if (cancelled) {
@@ -164,16 +173,23 @@ const useHeldItem = (
                 loaded?.setScale(scaleRef.current);
                 // アイテムを腕に付けた後で、体と一緒に見せる
                 revealGateRef.current?.settle(hand);
+                if (loaded) {
+                    reportDrawn(viewer, renderHandle);
+                } else {
+                    renderHandle.fail("the model could not be loaded or is not a flat item");
+                }
             })
             .catch(() => {
                 // モデルやテクスチャが取得できない場合は何も持たせず、体だけを見せる
                 if (!cancelled) {
                     revealGateRef.current?.settle(hand);
+                    renderHandle.fail("the texture could not be loaded");
                 }
             });
 
         return () => {
             cancelled = true;
+            renderHandle.dispose();
             heldItem?.dispose();
             heldItemRef.current = null;
         };
@@ -342,22 +358,27 @@ const SkinViewer = ({
     useEffect(() => {
         const viewer = viewerRef.current;
         const resolvedSkinUrl = skinUrl ?? (playerId ? resolveSkinUrl(playerId) : undefined);
-        if (!viewer || !resolvedSkinUrl) {
-            // 読み込むスキンが無いので、最初の表示ではスキンを待たない
+        if (!viewer) {
+            return;
+        }
+        const renderHandle = startRender("SkinViewer skin");
+        // 成功しても失敗しても、最初の表示でスキンを待つのはここまで。
+        // 読み込むスキンが無いときも、最初の表示ではスキンを待たない
+        const settleSkin = () => {
             revealGateRef.current?.settle("skin");
-            return;
-        }
-        // 成功しても失敗しても、最初の表示でスキンを待つのはここまで
-        const settleSkin = () => revealGateRef.current?.settle("skin");
-        const loading = viewer.loadSkin(resolvedSkinUrl);
-        if (!loading) {
+            reportDrawn(viewer, renderHandle);
+        };
+        const loading = resolvedSkinUrl ? viewer.loadSkin(resolvedSkinUrl) : undefined;
+        if (loading) {
+            loading.then(settleSkin).catch(() => {
+                // 読み込み失敗時は前回表示していたスキンのままにする
+                revealGateRef.current?.settle("skin");
+                renderHandle.fail("the skin could not be loaded");
+            });
+        } else {
             settleSkin();
-            return;
         }
-        loading.then(settleSkin).catch(() => {
-            // 読み込み失敗時は前回表示していたスキンのままにする
-            settleSkin();
-        });
+        return () => renderHandle.dispose();
     }, [skinUrl, playerId, resolveSkinUrl]);
 
     // Hooks をすべて呼んだ後で検査する(Rules of Hooks)。MinecraftItem と同じく設定漏れは例外にする
