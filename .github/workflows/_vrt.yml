@@ -76,7 +76,7 @@ jobs:
             while read -r run commit; do
               [ -n "$run" ] || continue
               rm -rf baseline
-              gh run download "$run" --name baseline-images --dir baseline < /dev/null || continue
+              gh run download "$run" --name baseline-images --dir baseline/reference < /dev/null || continue
               count="$(find baseline/reference -name '*.png' | wc -l)"
               [ "$count" -gt 0 ] || continue
               echo "$commit" > baseline/baseline-commit.txt
@@ -262,11 +262,12 @@ jobs:
           path: vrt
           merge-multiple: true
 
-      # PR が比較に使う。次に main のベースラインが更新されるまで残るよう、上限の 90 日にする
+      # PR が比較に使う画像。撮影の結果 (results) を混ぜると PR の結果と取り違えるため、画像だけを入れる。
+      # 次に main のベースラインが更新されるまで残るよう、上限の 90 日にする
       - uses: actions/upload-artifact@v7
         with:
           name: baseline-images
-          path: vrt
+          path: vrt/reference
           if-no-files-found: error
           retention-days: 90
 
