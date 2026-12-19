@@ -8,6 +8,7 @@ permissions:
   pull-requests: write
   contents: write
   checks: write
+  actions: read # VRT が main のベースライン (Actions のアーティファクト) を読む
 
 env:
   PREVIEW_BASE_URL: https://moripa-ci.nikomaru.dev/chlorophyll
@@ -155,6 +156,7 @@ jobs:
           VRT_REPORT_PATH: ${{ needs.vrt.outputs.report_path }}
           # VRT レポートを置いた R2 の公開 URL (_vrt.yml からは secret を含む URL を出力で受け取れないため、ここで組み立てる)
           S3_PUBLIC_URL: ${{ secrets.MORINOPARTY_CI_S3_PUBLIC_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           VRT_CONCLUSION: ${{ needs.vrt.result }}
           PKG_MAIN_SIZE: ${{ needs.bundle-size.outputs.main_size }}
           PKG_PR_SIZE: ${{ needs.bundle-size.outputs.pr_size }}
@@ -214,7 +216,8 @@ jobs:
             echo ""
             if [ "$VRT_CONCLUSION" = "success" ]; then
               if [ "$VRT_HAS_BASELINE" != "true" ]; then
-                echo "> ⚠️ main にベースラインが無いため、すべての story を新規として扱っています。"
+                echo "> [!CAUTION]"
+                echo "> **main のベースラインを取得できなかったため、この PR の見た目は比較していません。** 下の New は差分ではなく、撮影した story の数です。main で VRT Baseline ワークフローを実行してから、この PR のチェックをやり直してください。"
                 echo ""
               fi
               echo "| ✏️ Changed | ✨ New | 🗑️ Deleted | ❌ Errors | ✅ Passed |"
@@ -223,6 +226,10 @@ jobs:
               if [ -n "$VRT_REPORT_PATH" ] && [ -n "$S3_PUBLIC_URL" ] && [ $((VRT_CHANGED + VRT_NEW + VRT_DELETED + VRT_ERRORS)) -gt 0 ]; then
                 echo ""
                 echo "📄 [VRT report](${S3_PUBLIC_URL%/}/${VRT_REPORT_PATH}/index.html) (差分のある story の一覧はジョブサマリーにもあります)"
+              elif [ $((VRT_CHANGED + VRT_NEW + VRT_DELETED + VRT_ERRORS)) -gt 0 ]; then
+                # Dependabot の PR などで secret が無いときは、レポートを R2 に置けない
+                echo ""
+                echo "📄 差分のある story の一覧は[ジョブサマリー](${RUN_URL})、画像は同じページのアーティファクト (vrt-*) にあります"
               fi
             else
               echo "⚠️ Visual regression test did not finish (${VRT_CONCLUSION})."

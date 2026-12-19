@@ -161,7 +161,12 @@ ${section("Errors", groups.error)}
 function renderSummary(groups, counts, hasBaseline) {
     const lines = [];
     if (!hasBaseline) {
-        lines.push("> ⚠️ No baseline was found on main, so every story is listed as new.", "");
+        lines.push(
+            "> [!CAUTION]",
+            "> **The main baseline could not be fetched, so nothing was compared.** Every captured story is listed as new.",
+            "> Run the VRT Baseline workflow on main, then re-run this check.",
+            "",
+        );
     }
     lines.push(
         "| ✏️ Changed | ✨ New | 🗑️ Deleted | ❌ Errors | ✅ Passed |",
@@ -175,12 +180,11 @@ function renderSummary(groups, counts, hasBaseline) {
     const list = (title, entries) => {
         if (entries.length === 0) return;
         lines.push("", `<details><summary>${title} (${entries.length})</summary>`, "");
-        for (const e of entries.slice(0, 100)) {
+        for (const e of entries) {
             lines.push(
                 `- \`${e.storyId}\` (${e.viewport})${e.message && e.status === "error" ? `: ${e.message}` : ""}`,
             );
         }
-        if (entries.length > 100) lines.push(`- … and ${entries.length - 100} more`);
         lines.push("", "</details>");
     };
     list("✏️ Changed", groups.changed);

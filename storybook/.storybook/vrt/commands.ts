@@ -5,9 +5,10 @@ import { deflateSync } from "node:zlib";
 import type { BrowserContext } from "playwright";
 import type { BrowserCommand } from "vitest/node";
 
-// VRT を外部サービスに依存させないため、アバター画像リクエストは決定的な
-// ローカル画像で応答する。URL (playerId を含む) から色を決めて見分けられるようにする。
-const AVATAR_HOST_PATTERN = "**/mc-heads.net/**";
+// VRT を外部サービスに依存させないため、アバター・スキン・サムネイルの画像リクエストは決定的な
+// ローカル画像で応答する。URL (playerId やファイル名を含む) から色を決めて見分けられるようにする。
+const AVATAR_HOST_PATTERN = /^https:\/\/(mc-heads|minotar)\.net\//;
+const THUMBNAIL_PATTERN = "https://morino.party/assets/image/**";
 
 // URL (playerId を含む) から決定的に色相を導出し、プレイヤーごとに見分けられるようにする
 const hueFromUrl = (url: string) => {
@@ -19,6 +20,10 @@ const hueFromUrl = (url: string) => {
 // PlayerAvatar は <img> でアバターを表示するだけなので、軽い SVG で代替できる
 const deterministicAvatar = (url: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><rect width="48" height="48" fill="hsl(${hueFromUrl(url)} 45% 55%)"/></svg>`;
+
+// カードのサムネイル。切り抜きや引き伸ばしの違いも分かるよう、16:9 の枠と円を描く
+const deterministicThumbnail = (url: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="hsl(${hueFromUrl(url)} 45% 55%)"/><rect x="40" y="40" width="1520" height="820" fill="none" stroke="#fff" stroke-width="20"/><circle cx="800" cy="450" r="300" fill="#fff"/></svg>`;
 
 // SkinViewer (skinview3d) は SVG ではなく 64x64 の PNG スキンテクスチャを要求し、
 // three.js の TextureLoader は crossOrigin 付きで読み込むため、応答には CORS ヘッダも必須になる。
@@ -110,4 +115,11 @@ export const vrtMockNetwork: BrowserCommand<[]> = async (ctx) => {
             await route.fulfill({ status: 200, contentType: "image/svg+xml", headers, body: deterministicAvatar(url) });
         }
     });
+    await context.route(THUMBNAIL_PATTERN, (route) =>
+        route.fulfill({
+            status: 200,
+            contentType: "image/svg+xml",
+            body: deterministicThumbnail(route.request().url()),
+        }),
+    );
 };

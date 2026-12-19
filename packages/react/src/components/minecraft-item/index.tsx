@@ -1,7 +1,8 @@
 "use client";
 import { ark, type HTMLArkProps } from "@ark-ui/react/factory";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { minecraftItem } from "styled-system/recipes";
+import { type RenderHandle, startRender } from "../../lib/render-tracker";
 import { useMinecraftConfig } from "../minecraft-provider";
 import { MinecraftBlockModel } from "./minecraft-block-model";
 import { type ResolvedMinecraftItem, resolveMinecraftItem } from "./resolve-minecraft-item";
@@ -56,6 +57,9 @@ const MinecraftItem = ({
     const [resolved, setResolved] = useState<ResolvedMinecraftItem | null>(null);
     // 面の tintindex で引く色(0xRRGGBB)。色付けを定義していないアイテムは空のまま
     const [tintColors, setTintColors] = useState<(number | null)[]>([]);
+    // 描画し終えたことを伝える先。読み込み中は何も描画しないので、始まりもここで登録しておく
+    const renderHandleRef = useRef<RenderHandle | null>(null);
+    const handleDrawn = useCallback((canvas: HTMLCanvasElement) => renderHandleRef.current?.done(canvas), []);
 
     useEffect(() => {
         // resolveModel が無い場合は、この後の throw でレンダリングが中断されるため
@@ -68,6 +72,8 @@ const MinecraftItem = ({
         setResolved(null);
         setTintColors([]);
         let cancelled = false;
+        const renderHandle = startRender(`MinecraftItem ${id}`);
+        renderHandleRef.current = renderHandle;
 
         resolveMinecraftItem(id, { resolveModel, resolveItemDefinition })
             .then(async (result) => {
@@ -79,11 +85,15 @@ const MinecraftItem = ({
                 if (!cancelled) {
                     setTintColors(colors);
                     setResolved(result);
+                    if (!result) {
+                        renderHandle.fail("the model could not be loaded or has no supported shape");
+                    }
                 }
             });
 
         return () => {
             cancelled = true;
+            renderHandle.dispose();
         };
     }, [id, resolveModel, resolveTexture, resolveItemDefinition]);
 
@@ -101,7 +111,13 @@ const MinecraftItem = ({
     if (resolved.type === "flat") {
         return (
             <ark.div {...props} className={styles.root.concat(" ", className || "")}>
-                <img className={styles.flat} src={resolveTexture(resolved.texture)} alt={id} />
+                <img
+                    className={styles.flat}
+                    src={resolveTexture(resolved.texture)}
+                    alt={id}
+                    onLoad={() => renderHandleRef.current?.done()}
+                    onError={() => renderHandleRef.current?.fail("the texture could not be loaded")}
+                />
             </ark.div>
         );
     }
@@ -114,6 +130,7 @@ const MinecraftItem = ({
                 tintColors={tintColors}
                 resolveTexture={resolveTexture}
                 pixelSize={CANVAS_PIXEL_SIZE[size ?? "md"]}
+                onDrawn={handleDrawn}
             />
         </ark.div>
     );

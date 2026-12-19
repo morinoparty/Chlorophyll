@@ -1,6 +1,6 @@
 "use client";
-import { Canvas, useLoader } from "@react-three/fiber";
-import { Suspense, useMemo } from "react";
+import { Canvas, useLoader, useThree } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo } from "react";
 import { Color, MathUtils, NearestFilter, RepeatWrapping, SRGBColorSpace, type Texture, TextureLoader } from "three";
 import type { MinecraftFace, ResolvedElement, ResolvedFace } from "./resolve-minecraft-item";
 
@@ -15,6 +15,8 @@ interface MinecraftBlockModelProps {
     resolveTexture: (path: string) => string;
     /** Canvas の一辺の実ピクセル数。正投影カメラの zoom(px 基準)を決めるのに使う */
     pixelSize: number;
+    /** テクスチャを貼ったモデルを最初に描き終えたときに、描いた canvas を渡して呼ぶ */
+    onDrawn?: (canvas: HTMLCanvasElement) => void;
 }
 
 // Minecraft の GUI ブロック描画は動的なライティングを行わず、面ごとに固定の明るさ
@@ -170,6 +172,27 @@ const BlockModel = ({
     );
 };
 
+// モデルを最初に描き終えたことを伝える。
+// モデルと同じ Suspense の中に置くので、effect が動くのはテクスチャがすべて読み込まれ、モデルがシーンに入った後になる。
+// onAfterRender はその後の描画が終わった時点で three.js が呼ぶ
+const DrawnSignal = ({ onDrawn }: Required<Pick<MinecraftBlockModelProps, "onDrawn">>) => {
+    const scene = useThree((state) => state.scene);
+    const canvas = useThree((state) => state.gl.domElement);
+
+    useEffect(() => {
+        const stopListening = () => {
+            scene.onAfterRender = () => {};
+        };
+        scene.onAfterRender = () => {
+            stopListening();
+            onDrawn(canvas);
+        };
+        return stopListening;
+    }, [scene, canvas, onDrawn]);
+
+    return null;
+};
+
 // 等角回転した 1x1x1 ブロックの投影像はおよそ 1.8 ワールド単位分の大きさになる。
 // react-three-fiber の既定正投影カメラは resize のたびに left/right/top/bottom を
 // Canvas の実ピクセルサイズへ強制的に合わせ直すため、見た目の大きさは
@@ -186,6 +209,7 @@ const MinecraftBlockModel = ({
     tintColors,
     resolveTexture,
     pixelSize,
+    onDrawn,
 }: MinecraftBlockModelProps) => {
     const zoom = (pixelSize * FILL_RATIO) / PROJECTED_EXTENT;
 
@@ -204,6 +228,7 @@ const MinecraftBlockModel = ({
                     tintColors={tintColors}
                     resolveTexture={resolveTexture}
                 />
+                {onDrawn && <DrawnSignal onDrawn={onDrawn} />}
             </Suspense>
         </Canvas>
     );

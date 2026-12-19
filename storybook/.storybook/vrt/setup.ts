@@ -2,6 +2,7 @@
 // addon-vitest が story ごとに作るテストの後で、描画結果をベースラインの画像と比較する。
 import { afterEach, beforeAll, expect, inject } from "vitest";
 import { commands, page } from "vitest/browser";
+import { getFailedRenders, getPendingRenders, isCanvasDrawn } from "../../../packages/react/src/lib/render-tracker";
 
 declare module "vitest/browser" {
     interface BrowserCommands {
@@ -20,8 +21,61 @@ declare module "vitest" {
 const DISABLE_ANIMATION_CSS =
     "*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important;}";
 
+// 描画の完了を待つ上限。vite.config.ts の hookTimeout は、これと toMatchScreenshot の timeout の合計より長くする
+const RENDER_TIMEOUT_MS = 20_000;
+
+const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+// 非同期に描画するコンポーネントが、すべて 1 フレーム以上描き終えるまで待つ。
+// 読み込み中のアイテムは DOM に何も出さず、toMatchScreenshot は同じ画面が 2 回続けば安定とみなすため、
+// ここで待たないと空白のまま撮影してしまう。描き終わらなければ、空白を保存せずにエラーにする
+const waitForRenders = async () => {
+    // performance.now は beforeAll で固定しているので、Date で時間を測る
+    const deadline = Date.now() + RENDER_TIMEOUT_MS;
+    // マウント直後の effect (描画の開始を登録する) が走るのを待つ
+    await nextFrame();
+    await nextFrame();
+    while (true) {
+        // 登録を忘れたコンポーネントがあっても素通りしないよう、描画済みと確かめられない canvas も待つ
+        const undrawnCanvases = [...document.querySelectorAll("canvas")].filter((canvas) => !isCanvasDrawn(canvas));
+        const pending = [...getPendingRenders(), ...undrawnCanvases.map(() => "canvas without a drawn signal")];
+        if (pending.length === 0) return;
+        if (Date.now() > deadline) {
+            throw new Error(`Not rendered within ${RENDER_TIMEOUT_MS}ms: ${pending.join(", ")}`);
+        }
+        await nextFrame();
+    }
+};
+
+// 画像の読み込みとデコードを待つ。デコードできなかった URL を返す。
+// 壊れた画像の表示を見せる story (data: URL) は対象にしない
+const waitForImages = async () => {
+    const failed = await Promise.all(
+        [...document.images].map((img) =>
+            img.decode().then(
+                () => undefined,
+                () => img.currentSrc || img.src,
+            ),
+        ),
+    );
+    return failed.filter((src) => src?.startsWith("http"));
+};
+
+// 描画が終わった後で、何かが欠けたまま表示されていないかを調べる
+const findMissingContent = (failedImages: (string | undefined)[]) => [
+    ...getFailedRenders(),
+    ...failedImages.map((src) => `image could not be loaded: ${src}`),
+    ...[...document.fonts]
+        .filter((font) => font.status === "error")
+        .map((font) => `font could not be loaded: ${font.family}`),
+    // WebGL のコンテキストは同時に持てる数に上限があり、超えると古い canvas から空白になる
+    ...[...document.querySelectorAll("canvas")]
+        .filter((canvas) => canvas.getContext("webgl2")?.isContextLost())
+        .map(() => "WebGL context was lost"),
+];
+
 beforeAll(async () => {
-    // mc-heads.net へのリクエストを決定的な画像で応答させる
+    // スキンや画像のリクエストを決定的な画像で応答させる
     await commands.vrtMockNetwork();
 
     const style = document.createElement("style");
@@ -45,8 +99,12 @@ afterEach(async ({ task }) => {
     (task.meta as { vrtViewport?: string }).vrtViewport = viewport.name;
 
     // Menu / Tooltip などは Portal で body 直下に出るため、ページ全体 (html 要素) を撮る
-    // フォントと画像の読み込み・デコードを待つ
+    await waitForRenders();
+    const failedImages = await waitForImages();
     await document.fonts.ready;
-    await Promise.all([...document.images].map((img) => img.decode().catch(() => undefined)));
+    // 欠けたものがあっても先に比較し、PR では差分の画像をレポートに載せる。
+    // 比較が通っても、欠けたままの画像をベースラインにしないようエラーにする
     await expect(page.elementLocator(document.documentElement)).toMatchScreenshot(storyId);
+    const missing = findMissingContent(failedImages);
+    if (missing.length > 0) throw new Error(`Rendered with missing content: ${missing.join(", ")}`);
 });

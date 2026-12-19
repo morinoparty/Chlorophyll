@@ -2,9 +2,14 @@ name: Visual Regression Test
 
 # Vitest のブラウザモード (@storybook/addon-vitest) で各 story を撮影し、toMatchScreenshot で main のベースラインと比較する。
 # 撮影は CPU (SwiftShader) 律速なので、ストーリーのファイルを matrix で分割してランナーを増やし並列化する。
-# - mode: compare  (PR)   R2 から main の最新ベースラインを戻して比較し、差分をレポートとして R2 に置く
-# - mode: baseline (main) 参照画像を作り直し、R2 のベースラインとして公開する
-# 画像の置き場は R2 (S3 互換) の chlorophyll/vrt/vitest/ 配下:
+# - mode: compare  (PR)   main の最新ベースラインと比較し、差分をレポートとして R2 に置く
+# - mode: baseline (main) 参照画像を作り直し、空白や失敗が無いことを確かめてからベースラインとして公開する
+#
+# 比較に使うベースラインは、main の VRT Baseline が残した Actions のアーティファクト (baseline-images) から取る。
+# 読み取り専用の GITHUB_TOKEN だけで取れるので、secret の無い Dependabot の PR も同じ経路で比較できる。
+# R2 の公開 URL (r2.dev) はファイル数が多いとレート制限に掛かり、ファイルの一覧も取れないため使わない。
+#
+# レポートから参照する画像の置き場は R2 (S3 互換) の chlorophyll/vrt/vitest/ 配下:
 #   baselines/<commit>/<viewport>/<storyId>.png   main の各コミットのベースライン
 #   baselines/latest                                最新ベースラインのコミット
 #   reports/<PR 番号>/<run_id>-<attempt>/          PR ごとの差分レポート (index.html)
@@ -44,7 +49,65 @@ env:
   SHARD_TOTAL: 3
 
 jobs:
+  # PR: main の最新ベースラインを取り、全シャードが同じ画像と比べるよう、この実行のアーティファクトとして渡し直す。
+  # 取れなくてもジョブは失敗させず、「比較していない」ことを report ジョブと PR コメントで示す
+  baseline:
+    if: inputs.mode == 'compare'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read # main の実行のアーティファクトを読む
+      contents: read
+    outputs:
+      available: ${{ steps.fetch.outputs.available }}
+    steps:
+      - name: Fetch the main baseline
+        id: fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # ベースラインはこのワークフローの main での実行だけから取る (PR の実行が同じ名前のアーティファクトを作っても使わない)。
+          # 失敗した実行や、アーティファクトが期限切れの実行は飛ばし、新しい順に探す
+          fetch_baseline() {
+            local runs run commit count
+            runs="$(gh run list --workflow vrt-baseline.yml --branch main --status success --limit 10 \
+              --json databaseId,headSha --jq '.[] | "\(.databaseId) \(.headSha)"')" || return 1
+            while read -r run commit; do
+              [ -n "$run" ] || continue
+              rm -rf baseline
+              gh run download "$run" --name baseline-images --dir baseline/reference < /dev/null || continue
+              count="$(find baseline/reference -name '*.png' | wc -l)"
+              [ "$count" -gt 0 ] || continue
+              echo "$commit" > baseline/baseline-commit.txt
+              (cd baseline/reference && find . -name '*.png' | sed 's|^\./||' | sort) > baseline/baseline-files.txt
+              echo "Using the baseline of $commit from run $run ($count images)"
+              return 0
+            done <<< "$runs"
+            return 1
+          }
+          for attempt in 1 2 3; do
+            if fetch_baseline; then
+              echo "available=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep $((attempt * 10))
+          done
+          echo "::error title=VRT::The main baseline could not be fetched, so no story was compared. Run the VRT Baseline workflow on main to create one"
+          echo "available=false" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.fetch.outputs.available == 'true'
+        with:
+          name: baseline-for-compare
+          path: baseline
+          if-no-files-found: error
+          retention-days: 3
+
   capture:
+    needs: baseline
+    # baseline モードでは上の baseline ジョブが skip されるので、それでも動かす
+    if: ${{ !cancelled() && needs.baseline.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -79,31 +142,18 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm --filter @chlorophyll/storybook exec playwright install-deps chromium
 
-      # PR では main の最新ベースラインを .vrt/reference に戻す。
-      # Dependabot の PR などで secret が無いときはベースライン無しとして撮影だけ行う
-      - name: Download baseline
-        if: inputs.mode == 'compare' && env.S3_UPLOAD_BUCKET != ''
-        working-directory: storybook
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.MORINOPARTY_CI_AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.MORINOPARTY_CI_AWS_SECRET_ACCESS_KEY }}
-        run: |
-          mkdir -p .vrt/reference
-          if aws s3 cp --endpoint-url "$S3_ENDPOINT" "s3://$S3_UPLOAD_BUCKET/$VRT_PREFIX/baselines/latest" .vrt/baseline-commit.txt; then
-            commit="$(tr -d '[:space:]' < .vrt/baseline-commit.txt)"
-            aws s3 sync --only-show-errors --endpoint-url "$S3_ENDPOINT" "s3://$S3_UPLOAD_BUCKET/$VRT_PREFIX/baselines/$commit/" .vrt/reference/
-            echo "Using baseline of $commit ($(find .vrt/reference -name '*.png' | wc -l) images)"
-          else
-            echo "::warning::No VRT baseline found on R2; every story is reported as new"
-            rm -f .vrt/baseline-commit.txt
-          fi
-          # レポートで「消えた story」を見つけるため、比較に使ったベースラインの一覧を残す
-          (cd .vrt/reference && find . -name '*.png' | sed 's|^\./||' | sort) > .vrt/baseline-files.txt
+      - name: Restore baseline
+        if: needs.baseline.outputs.available == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: baseline-for-compare
+          path: storybook/.vrt
 
-      # 差分があってもジョブは失敗させず、結果は JSON から report ジョブがまとめる
+      # PR では差分があってもジョブは失敗させず、結果は JSON から report ジョブがまとめる。
+      # baseline では、描画が終わらないなどで 1 件でも失敗したら止め、ベースラインを公開しない
       - name: Capture and compare screenshots
         id: test
-        continue-on-error: true
+        continue-on-error: ${{ inputs.mode == 'compare' }}
         working-directory: storybook
         env:
           MODE: ${{ inputs.mode }}
@@ -118,7 +168,15 @@ jobs:
       - name: Check results
         run: test -f storybook/.vrt/results/shard-${{ matrix.shard }}.json
 
+      # 空白の画像をベースラインにすると、描画が壊れた PR も一致してしまうため、ここで止める
+      - name: Verify baseline screenshots
+        if: inputs.mode == 'baseline'
+        working-directory: storybook
+        run: node scripts/vrt-verify-baseline.mjs
+
+      # baseline で失敗したときも、原因を調べられるよう画像と結果を残す
       - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
         with:
           name: vrt-${{ matrix.shard }}
           # compare では結果と差分画像 (新規の story の画像も <storyId>-reference.png としてここに出る)、
@@ -134,7 +192,7 @@ jobs:
 
   # PR: 全シャードの結果をまとめ、レポートを R2 に置いて件数を pr-check の統合コメントに渡す
   report:
-    if: inputs.mode == 'compare' && !cancelled()
+    if: ${{ inputs.mode == 'compare' && !cancelled() }}
     needs: capture
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -190,8 +248,10 @@ jobs:
           echo "report_path=$REPORT_PATH" >> "$GITHUB_OUTPUT"
 
   # main: 全シャードの参照画像をこのコミットのベースラインとして公開し、latest を差し替える
+  # (どれかのシャードが失敗したときは動かず、前回のベースラインが残る)。
+  # main 以外で手動実行したときは、撮影と検査だけを行い公開しない
   publish:
-    if: inputs.mode == 'baseline'
+    if: ${{ !cancelled() && inputs.mode == 'baseline' && needs.capture.result == 'success' }}
     needs: capture
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -202,7 +262,17 @@ jobs:
           path: vrt
           merge-multiple: true
 
+      # PR が比較に使う画像。撮影の結果 (results) を混ぜると PR の結果と取り違えるため、画像だけを入れる。
+      # 次に main のベースラインが更新されるまで残るよう、上限の 90 日にする
+      - uses: actions/upload-artifact@v7
+        with:
+          name: baseline-images
+          path: vrt/reference
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Publish baseline
+        if: github.ref == 'refs/heads/main'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.MORINOPARTY_CI_AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.MORINOPARTY_CI_AWS_SECRET_ACCESS_KEY }}
@@ -216,17 +286,6 @@ jobs:
           done
 
           count="$(find vrt/reference -name '*.png' | wc -l)"
-          if [ "$count" -eq 0 ]; then
-            echo "::error::No reference screenshots were captured"
-            exit 1
-          fi
-
-          # 撮影に失敗した story は参照画像が欠けるため、PR では「新規」として表示される。気付けるよう警告を出す
-          failed="$(jq -s '[.[].numFailedTests] | add' vrt/results/*.json)"
-          if [ "$failed" -gt 0 ]; then
-            echo "::warning::$failed stories failed while capturing the baseline"
-          fi
-
           aws s3 cp --recursive --only-show-errors --endpoint-url "$S3_ENDPOINT" vrt/reference "s3://$S3_UPLOAD_BUCKET/$VRT_PREFIX/baselines/$GITHUB_SHA/"
           echo "$GITHUB_SHA" > latest
           aws s3 cp --only-show-errors --endpoint-url "$S3_ENDPOINT" latest "s3://$S3_UPLOAD_BUCKET/$VRT_PREFIX/baselines/latest"
