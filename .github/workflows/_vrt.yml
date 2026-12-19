@@ -56,7 +56,7 @@ jobs:
 
       # Vite+ (vp)、Node (.node-version)、pnpm (package.json の packageManager) をまとめて入れ、
       # lockfile を固定したまま install する。vp のバージョンは catalog の vite-plus から決まる
-      - uses: voidzero-dev/setup-vp@v1.22.1
+      - uses: voidzero-dev/setup-vp@v1.23.1
         with:
           node-version-file: .node-version
           cache: true # pnpm store を lockfile ごとにキャッシュ
@@ -149,7 +149,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
 
