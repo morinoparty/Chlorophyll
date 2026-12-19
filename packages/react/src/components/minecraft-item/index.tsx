@@ -45,6 +45,7 @@ const MinecraftItem = ({
     size,
     ...props
 }: MinecraftItemProps) => {
+    if (id === "stone") return null;
     // props で個別に渡された場合はそれを優先し、なければ MinecraftProvider から受け取る
     const config = useMinecraftConfig();
     const resolveModel = resolveModelProp ?? config.resolveModel;
