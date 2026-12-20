@@ -48,17 +48,19 @@ export const Default: Story = {
                     <Dialog.Content>
                         <Dialog.Header>
                             <Dialog.Title>お知らせ</Dialog.Title>
-                            <Dialog.Description>サーバーからの最新情報なのだ。</Dialog.Description>
+                            <Dialog.Description>もりのパーティからの最新情報です。</Dialog.Description>
                         </Dialog.Header>
                         <Dialog.Body>
-                            <p>今週末は森の街でお祭りがあるのだ。屋台を出したい人は役場で申し込むのだ。</p>
+                            <p>
+                                今週末は、もりもとで夏祭りを開催します！屋台を出したい方は、お問い合わせからお申し込みください。
+                            </p>
                         </Dialog.Body>
                         <Dialog.Footer>
                             {/* CloseTrigger は × の 1 つだけにして id の重複を避け、Footer からは Context で閉じる */}
                             <Dialog.Context>
                                 {(dialog) => (
                                     <Button intent="primary" size="md" onClick={() => dialog.setOpen(false)}>
-                                        わかったのだ
+                                        わかりました
                                     </Button>
                                 )}
                             </Dialog.Context>
@@ -87,10 +89,12 @@ export const Open: Story = {
                     <Dialog.Content>
                         <Dialog.Header>
                             <Dialog.Title>お知らせ</Dialog.Title>
-                            <Dialog.Description>サーバーからの最新情報なのだ。</Dialog.Description>
+                            <Dialog.Description>もりのパーティからの最新情報です。</Dialog.Description>
                         </Dialog.Header>
                         <Dialog.Body>
-                            <p>今週末は森の街でお祭りがあるのだ。屋台を出したい人は役場で申し込むのだ。</p>
+                            <p>
+                                今週末は、もりもとで夏祭りを開催します！屋台を出したい方は、お問い合わせからお申し込みください。
+                            </p>
                         </Dialog.Body>
                         <Dialog.Context>
                             {(dialog) => (
@@ -99,7 +103,7 @@ export const Open: Story = {
                                         あとで読む
                                     </Button>
                                     <Button intent="primary" size="md" onClick={() => dialog.setOpen(false)}>
-                                        わかったのだ
+                                        わかりました
                                     </Button>
                                 </Dialog.Footer>
                             )}
@@ -113,9 +117,9 @@ export const Open: Story = {
 };
 
 const sizeLabels: Record<DialogSize, string> = {
-    sm: "確認など短い内容向けの幅なのだ。",
-    md: "標準の幅なのだ。",
-    lg: "フォームや長い文章向けの幅なのだ。",
+    sm: "確認など短い内容向けの幅です。",
+    md: "標準の幅です。",
+    lg: "フォームや長い文章向けの幅です。",
 };
 
 // sm / md / lg の最大幅を見比べる。それぞれのボタンで開く
@@ -138,7 +142,9 @@ export const Sizes: Story = {
                                     <Dialog.Description>{sizeLabels[size]}</Dialog.Description>
                                 </Dialog.Header>
                                 <Dialog.Body>
-                                    <p>ずんだもちは枝豆をすりつぶして作るのだ。甘さは控えめが好みなのだ。</p>
+                                    <p>
+                                        釣った魚を売って、どんぐりを集めましょう！大きな魚を釣って、釣り大会でトップを目指そう！
+                                    </p>
                                 </Dialog.Body>
                                 <Dialog.CloseTrigger />
                             </Dialog.Content>
@@ -177,7 +183,7 @@ export const WithForm: Story = {
                         <Dialog.Content>
                             <Dialog.Header>
                                 <Dialog.Title>駅の設定</Dialog.Title>
-                                <Dialog.Description>路線図と案内板に反映されるのだ。</Dialog.Description>
+                                <Dialog.Description>路線図と案内板に反映されます。</Dialog.Description>
                             </Dialog.Header>
                             <Dialog.Body>
                                 <form
@@ -193,7 +199,7 @@ export const WithForm: Story = {
                                             value={stationName}
                                             onChange={(event) => setStationName(event.target.value)}
                                         />
-                                        <Field.HelperText>案内板に表示される名前なのだ</Field.HelperText>
+                                        <Field.HelperText>案内板に表示される名前です</Field.HelperText>
                                     </Field.Root>
                                     <Field.Root>
                                         <Field.Label>メモ</Field.Label>
@@ -245,8 +251,8 @@ export const Alert: Story = {
                     <Dialog.Positioner>
                         <Dialog.Content>
                             <Dialog.Header>
-                                <Dialog.Title>記事を削除するのだ?</Dialog.Title>
-                                <Dialog.Description>削除した記事は元に戻せないのだ。</Dialog.Description>
+                                <Dialog.Title>記事を削除しますか？</Dialog.Title>
+                                <Dialog.Description>削除した記事は元に戻せません。</Dialog.Description>
                             </Dialog.Header>
                             <Dialog.Context>
                                 {(dialog) => (

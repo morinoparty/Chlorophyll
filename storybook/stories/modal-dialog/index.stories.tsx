@@ -38,9 +38,9 @@ const bleedListStyle = css({
 const stageStyle = css({ display: "grid", placeItems: "center", height: "100vh", bg: "colorPalette.bg" });
 
 const categories = [
-    { title: "お知らせ", description: "サーバーの最新情報を届ける記事なのだ。" },
-    { title: "ガイド", description: "はじめての人向けの遊びかたをまとめるのだ。" },
-    { title: "イベント", description: "開催中のイベントの詳細を書くのだ。" },
+    { title: "お知らせ", description: "もりのパーティの最新情報を届ける記事です。" },
+    { title: "ガイド", description: "はじめての方へ、もりぱの歩き方をまとめます。" },
+    { title: "イベント", description: "開催中のイベントの詳細をお知らせします。" },
 ];
 
 // 背景クリックで閉じたあとに開き直せるデモ。
@@ -107,7 +107,7 @@ export const Page: Story = {
                     記事を書く
                 </ModalDialog.Title>
                 <ModalDialog.Content>
-                    モーダルではなく1枚のページとして開くときの見た目なのだ。暗幕もアニメーションも無効になるのだ。
+                    モーダルではなく1枚のページとして開くときの見た目です。暗幕もアニメーションも無効になります。
                 </ModalDialog.Content>
                 <ModalDialog.Footer>
                     <Button intent="plain">やめる</Button>

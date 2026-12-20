@@ -36,7 +36,7 @@ export const Default: Story = {
             <Tooltip.Trigger className={triggerStyle}>ホバーしてね</Tooltip.Trigger>
             <Portal>
                 <Tooltip.Positioner>
-                    <Tooltip.Content>合言葉を送るのだ</Tooltip.Content>
+                    <Tooltip.Content>合言葉を送ります</Tooltip.Content>
                 </Tooltip.Positioner>
             </Portal>
         </Tooltip.Root>
@@ -52,7 +52,7 @@ export const WithArrow: Story = {
                 <Tooltip.Positioner>
                     <Tooltip.Content>
                         <Tooltip.Arrow />
-                        合言葉を送るのだ
+                        合言葉を送ります
                     </Tooltip.Content>
                 </Tooltip.Positioner>
             </Portal>
@@ -71,7 +71,7 @@ export const Placements: Story = {
                         <Tooltip.Positioner>
                             <Tooltip.Content>
                                 <Tooltip.Arrow />
-                                {placement} に表示するのだ
+                                {placement} に表示します
                             </Tooltip.Content>
                         </Tooltip.Positioner>
                     </Portal>
@@ -102,12 +102,12 @@ export const CustomDelay: Story = {
 export const Disabled: Story = {
     render: () => (
         <Tooltip.Root disabled>
-            <Tooltip.Trigger className={triggerStyle}>disabled なのだ</Tooltip.Trigger>
+            <Tooltip.Trigger className={triggerStyle}>disabled です</Tooltip.Trigger>
             <Portal>
                 <Tooltip.Positioner>
                     <Tooltip.Content>
                         <Tooltip.Arrow />
-                        表示されないはずなのだ
+                        表示されないはずです
                     </Tooltip.Content>
                 </Tooltip.Positioner>
             </Portal>

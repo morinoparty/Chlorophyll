@@ -37,28 +37,33 @@ const showcaseToasts: ToastOptions[] = [
     {
         id: "showcase-info",
         type: "info",
-        title: "新しいお知らせがあるのだ",
-        description: "メンテナンスの予定を確認するのだ。",
+        title: "新しいお知らせがあります",
+        description: "メンテナンスの予定をご確認ください。",
     },
-    { id: "showcase-success", type: "success", title: "保存したのだ", description: "変更を反映したのだ。" },
+    { id: "showcase-success", type: "success", title: "保存しました", description: "変更を反映しました。" },
     {
         id: "showcase-warning",
         type: "warning",
-        title: "残りの枠が少ないのだ",
-        description: "あと 3 件で上限に届くのだ。",
+        title: "残りの枠が少なくなっています",
+        description: "あと 3 件で上限に届きます。",
     },
-    { id: "showcase-error", type: "error", title: "保存に失敗したのだ", description: "時間を置いて試すのだ。" },
+    {
+        id: "showcase-error",
+        type: "error",
+        title: "保存に失敗しました",
+        description: "時間をおいて、もう一度お試しください。",
+    },
     {
         id: "showcase-closable",
         type: "success",
-        title: "ずんだもちを送ったのだ",
-        description: "相手の口座に届くまで少しかかるのだ。",
+        title: "どんぐりを送りました",
+        description: "相手の口座に届くまで少しかかります。",
         closable: true,
     },
     {
         id: "showcase-action",
         type: "info",
-        title: "1 件削除したのだ",
+        title: "1 件削除しました",
         action: { label: "元に戻す", onClick: () => {} },
         closable: true,
     },
@@ -90,27 +95,30 @@ export const Default: Story = {
             <div style={row}>
                 <Button
                     size="sm"
-                    onClick={() => toaster.success({ title: "保存したのだ", description: "変更を反映したのだ。" })}
+                    onClick={() => toaster.success({ title: "保存しました", description: "変更を反映しました。" })}
                 >
                     success
                 </Button>
                 <Button
                     size="sm"
                     onClick={() =>
-                        toaster.error({ title: "保存に失敗したのだ", description: "時間を置いて試すのだ。" })
+                        toaster.error({
+                            title: "保存に失敗しました",
+                            description: "時間をおいて、もう一度お試しください。",
+                        })
                     }
                 >
                     error
                 </Button>
-                <Button size="sm" onClick={() => toaster.info({ title: "新しいお知らせがあるのだ" })}>
+                <Button size="sm" onClick={() => toaster.info({ title: "新しいお知らせがあります" })}>
                     info
                 </Button>
-                <Button size="sm" onClick={() => toaster.warning({ title: "残りの枠が少ないのだ" })}>
+                <Button size="sm" onClick={() => toaster.warning({ title: "残りの枠が少なくなっています" })}>
                     warning
                 </Button>
                 <Button
                     size="sm"
-                    onClick={() => toaster.loading({ title: "送信しているのだ", description: "少し待つのだ。" })}
+                    onClick={() => toaster.loading({ title: "送信しています", description: "しばしお待ちください。" })}
                 >
                     loading
                 </Button>
@@ -129,8 +137,8 @@ export const Closable: Story = {
                     size="sm"
                     onClick={() =>
                         closableToaster.success({
-                            title: "ずんだもちを送ったのだ",
-                            description: "相手の口座に届くまで少しかかるのだ。",
+                            title: "どんぐりを送りました",
+                            description: "相手の口座に届くまで少しかかります。",
                             closable: true,
                         })
                     }
@@ -152,10 +160,10 @@ export const WithAction: Story = {
                     size="sm"
                     onClick={() =>
                         actionToaster.create({
-                            title: "1 件削除したのだ",
+                            title: "1 件削除しました",
                             action: {
                                 label: "元に戻す",
-                                onClick: () => actionToaster.success({ title: "元に戻したのだ" }),
+                                onClick: () => actionToaster.success({ title: "元に戻しました" }),
                             },
                         })
                     }
@@ -178,9 +186,9 @@ export const PromiseToast: Story = {
                     size="sm"
                     onClick={() =>
                         promiseToaster.promise(new Promise((resolve) => setTimeout(resolve, 2000)), {
-                            loading: { title: "送信中なのだ" },
-                            success: { title: "送信できたのだ" },
-                            error: { title: "送信に失敗したのだ" },
+                            loading: { title: "送信中です" },
+                            success: { title: "送信できました" },
+                            error: { title: "送信に失敗しました" },
                         })
                     }
                 >
@@ -197,7 +205,7 @@ export const TopPlacement: Story = {
     render: () => (
         <>
             <div style={row}>
-                <Button size="sm" onClick={() => topToaster.info({ title: "画面上部に出るのだ" })}>
+                <Button size="sm" onClick={() => topToaster.info({ title: "画面上部に表示されます" })}>
                     上に出す
                 </Button>
             </div>

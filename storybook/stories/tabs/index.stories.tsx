@@ -52,9 +52,9 @@ const valueStyle = css({
 
 // 口座画面のタブ。value は URL のクエリなどに載せる ID、label が表示名
 const items = [
-    { value: "send", label: "送る", body: "送りたい相手を選んで、ずんだもちを送れるのだ。" },
-    { value: "record", label: "記録", body: "これまでの入出金の履歴をまとめて確認できるのだ。" },
-    { value: "save", label: "貯める", body: "毎月こつこつ貯金して、目標額を目指せるのだ。" },
+    { value: "send", label: "送る", body: "送りたい相手を選んで、どんぐりを送れます。" },
+    { value: "record", label: "記録", body: "これまでの入出金の履歴をまとめて確認できます。" },
+    { value: "save", label: "貯める", body: "毎日こつこつ貯めて、目標額を目指しましょう！" },
 ];
 
 // タブ列とパネルをまとめて描く。各 story で同じ中身を使い回す

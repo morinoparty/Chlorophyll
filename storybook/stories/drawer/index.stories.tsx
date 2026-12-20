@@ -51,7 +51,7 @@ export const Default: Story = {
                     <Drawer.Content>
                         <Drawer.Title>メニュー</Drawer.Title>
                         <div style={{ padding: "0 24px 24px" }}>
-                            <p>森の街のなかを歩き回れるのだ。</p>
+                            <p>もりもとの街を歩いてみましょう！</p>
                         </div>
                         <Drawer.CloseTrigger />
                     </Drawer.Content>
@@ -72,7 +72,7 @@ export const Start: Story = {
                     <Drawer.Content>
                         <Drawer.Title>サイドバー</Drawer.Title>
                         <div style={{ padding: "0 24px 24px" }}>
-                            <p>左から滑り込んでくるのだ。</p>
+                            <p>左から滑り込んできます。</p>
                         </div>
                         <Drawer.CloseTrigger />
                     </Drawer.Content>
@@ -93,7 +93,7 @@ export const CustomCloseButton: Story = {
                     <Drawer.Content>
                         <Drawer.Title>メニュー</Drawer.Title>
                         <div style={{ padding: "0 24px 24px" }}>
-                            <p>閉じるボタンの中身を差し替えられるのだ。</p>
+                            <p>閉じるボタンの中身を差し替えられます。</p>
                         </div>
                         <Drawer.CloseTrigger>とじる</Drawer.CloseTrigger>
                     </Drawer.Content>
@@ -149,7 +149,7 @@ export const Top: Story = {
                     <Drawer.Content>
                         <Drawer.Title>お知らせ</Drawer.Title>
                         <div className={sheetBodyStyle}>
-                            <p>今夜はワールドボーダーが広がるのだ。</p>
+                            <p>今夜、ワールドボーダーが広がります！</p>
                         </div>
                         <Drawer.Handle />
                         <Drawer.CloseTrigger />
@@ -183,7 +183,7 @@ export const Closing: Story = {
                             <Drawer.Handle />
                             <Drawer.Title>テレポートする</Drawer.Title>
                             <div className={sheetBodyStyle}>
-                                <p>スポーンへ戻るのだ。</p>
+                                <p>スポーンへ戻ります。</p>
                                 <Button intent="primary" onClick={() => setOpen(false)}>
                                     戻る
                                 </Button>

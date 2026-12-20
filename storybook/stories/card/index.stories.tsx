@@ -48,10 +48,10 @@ export const Default: Story = {
     render: (args) => (
         <Card.Root {...args} className={cardWidth}>
             <Card.Header>
-                <Card.Title>ずんだもち銀行</Card.Title>
-                <Card.Description>口座の残高と最近の入出金をまとめて確認できるのだ。</Card.Description>
+                <Card.Title>どんぐり銀行</Card.Title>
+                <Card.Description>どんぐりの残高と最近の入出金をまとめて確認できます。</Card.Description>
             </Card.Header>
-            <Card.Body>今月はイベントの景品として 3 回入金があったのだ。</Card.Body>
+            <Card.Body>今月はイベントのごほうびとして 3 回入金がありました！</Card.Body>
             <Card.Footer>
                 <Button size="sm">口座を見る</Button>
                 <Button size="sm" intent="secondary">
@@ -68,9 +68,9 @@ const renderVariants = () =>
         <Card.Root key={variant} variant={variant} className={cardWidth}>
             <Card.Header>
                 <Card.Title>{variant}</Card.Title>
-                <Card.Description>カードの面の見せ方なのだ。</Card.Description>
+                <Card.Description>カードの面の見せ方です。</Card.Description>
             </Card.Header>
-            <Card.Body>森の中に新しい駅ができたのだ。</Card.Body>
+            <Card.Body>森の中に新しい駅ができました！</Card.Body>
         </Card.Root>
     ));
 
@@ -98,9 +98,9 @@ export const Sizes: Story = {
                 <Card.Root key={size} size={size} className={cardWidth}>
                     <Card.Header>
                         <Card.Title>size: {size}</Card.Title>
-                        <Card.Description>余白と文字サイズが変わるのだ。</Card.Description>
+                        <Card.Description>余白と文字サイズが変わります。</Card.Description>
                     </Card.Header>
-                    <Card.Body>本文の領域なのだ。</Card.Body>
+                    <Card.Body>本文の領域です。</Card.Body>
                     <Card.Footer>
                         <Button size="sm" intent="secondary">
                             詳しく
@@ -123,7 +123,7 @@ export const WithImage: Story = {
             />
             <Card.Header>
                 <Card.Title>電車の使いかた</Card.Title>
-                <Card.Description>駅の場所と切符の買いかたをまとめたガイドなのだ。</Card.Description>
+                <Card.Description>駅の場所と切符の買いかたをまとめたガイドです。</Card.Description>
             </Card.Header>
         </Card.Root>
     ),
@@ -135,7 +135,7 @@ export const HeaderOnly: Story = {
         <Card.Root variant="outline" className={cardWidth}>
             <Card.Header>
                 <Card.Title>お知らせはありません</Card.Title>
-                <Card.Description>新しいお知らせが届くとここに表示されるのだ。</Card.Description>
+                <Card.Description>新しいお知らせが届くと、ここに表示されます。</Card.Description>
             </Card.Header>
         </Card.Root>
     ),
@@ -146,8 +146,8 @@ export const HeaderAndFooter: Story = {
     render: () => (
         <Card.Root variant="outline" className={cardWidth}>
             <Card.Header>
-                <Card.Title>ずんだもち銀行</Card.Title>
-                <Card.Description>口座を開くとアイテムを預けられるのだ。</Card.Description>
+                <Card.Title>どんぐり銀行</Card.Title>
+                <Card.Description>口座を開いて、どんぐりを貯めてみましょう！</Card.Description>
             </Card.Header>
             <Card.Footer>
                 <Button size="sm">口座を開く</Button>
@@ -166,7 +166,7 @@ export const LinkCard: Story = {
                     <a href="#guide">
                         <Card.Header>
                             <Card.Title>{variant} のリンクカード</Card.Title>
-                            <Card.Description>カード全体を押すとガイドへ移動するのだ。</Card.Description>
+                            <Card.Description>カード全体を押すとガイドへ移動します。</Card.Description>
                         </Card.Header>
                     </a>
                 </Card.Root>
