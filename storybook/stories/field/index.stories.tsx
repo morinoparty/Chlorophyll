@@ -44,7 +44,7 @@ export const Default: Story = {
             <Field.Root>
                 <Field.Label>駅名</Field.Label>
                 <Field.Input name="station" placeholder="北森野駅" />
-                <Field.HelperText>路線図と案内板に表示される名前なのだ</Field.HelperText>
+                <Field.HelperText>路線図と案内板に表示される名前です</Field.HelperText>
             </Field.Root>
         </Form>
     ),
@@ -57,12 +57,12 @@ export const Sizes: Story = {
             <Field.Root size="sm">
                 <Field.Label>駅名(sm)</Field.Label>
                 <Field.Input defaultValue="北森野駅" />
-                <Field.HelperText>表のセルなど狭い場所向けなのだ</Field.HelperText>
+                <Field.HelperText>表のセルなど狭い場所向けです</Field.HelperText>
             </Field.Root>
             <Field.Root size="md">
                 <Field.Label>駅名(md)</Field.Label>
                 <Field.Input defaultValue="北森野駅" />
-                <Field.HelperText>単独で置くときの標準サイズなのだ</Field.HelperText>
+                <Field.HelperText>単独で置くときの標準サイズです</Field.HelperText>
             </Field.Root>
         </Form>
     ),
@@ -78,7 +78,7 @@ export const Required: Story = {
                     <Field.RequiredIndicator />
                 </Field.Label>
                 <Field.Input name="station" placeholder="北森野駅" />
-                <Field.HelperText>必須の項目なのだ</Field.HelperText>
+                <Field.HelperText>必須の項目です</Field.HelperText>
             </Field.Root>
         </Form>
     ),
@@ -94,12 +94,12 @@ export const Invalid: Story = {
                     <Field.RequiredIndicator />
                 </Field.Label>
                 <Field.Input name="station" defaultValue="北森野駅!!" />
-                <Field.ErrorText>駅名に記号は使えないのだ</Field.ErrorText>
+                <Field.ErrorText>駅名に記号は使えません</Field.ErrorText>
             </Field.Root>
             <Field.Root invalid size="sm">
                 <Field.Label>駅番号(sm)</Field.Label>
                 <Field.Input name="code" placeholder="M-01" />
-                <Field.ErrorText>駅番号を入力してほしいのだ</Field.ErrorText>
+                <Field.ErrorText>駅番号を入力してください</Field.ErrorText>
             </Field.Root>
         </Form>
     ),
@@ -112,7 +112,7 @@ export const Disabled: Story = {
             <Field.Root disabled>
                 <Field.Label>駅名</Field.Label>
                 <Field.Input defaultValue="北森野駅" />
-                <Field.HelperText>管理者だけが変更できるのだ</Field.HelperText>
+                <Field.HelperText>管理者だけが変更できます</Field.HelperText>
             </Field.Root>
             <Field.Root disabled>
                 <Field.Label>駅番号</Field.Label>
@@ -129,7 +129,7 @@ export const ReadOnly: Story = {
             <Field.Root readOnly>
                 <Field.Label>駅 ID</Field.Label>
                 <Field.Input defaultValue="kita-morino-station" />
-                <Field.HelperText>ID は作成後に変更できないのだ</Field.HelperText>
+                <Field.HelperText>ID は作成後に変更できません</Field.HelperText>
             </Field.Root>
         </Form>
     ),
@@ -141,13 +141,13 @@ export const Textarea: Story = {
         <Form>
             <Field.Root>
                 <Field.Label>駅の説明</Field.Label>
-                <Field.Textarea placeholder="森の入り口にある小さな駅なのだ" />
-                <Field.HelperText>200 文字まで入力できるのだ</Field.HelperText>
+                <Field.Textarea placeholder="森の入り口にある小さな駅です" />
+                <Field.HelperText>200 文字まで入力できます</Field.HelperText>
             </Field.Root>
             <Field.Root invalid>
                 <Field.Label>駅の説明</Field.Label>
-                <Field.Textarea defaultValue="ずんだ" />
-                <Field.ErrorText>10 文字以上で書いてほしいのだ</Field.ErrorText>
+                <Field.Textarea defaultValue="森の駅" />
+                <Field.ErrorText>10 文字以上で入力してください</Field.ErrorText>
             </Field.Root>
         </Form>
     ),
@@ -262,8 +262,8 @@ const ControlledExample = () => {
                     <Field.RequiredIndicator />
                 </Field.Label>
                 <Field.Input value={value} onChange={(event) => setValue(event.target.value)} />
-                <Field.HelperText>空にするとエラーになるのだ</Field.HelperText>
-                <Field.ErrorText>駅名を入力してほしいのだ</Field.ErrorText>
+                <Field.HelperText>空にするとエラーになります</Field.HelperText>
+                <Field.ErrorText>駅名を入力してください</Field.ErrorText>
             </Field.Root>
         </Form>
     );

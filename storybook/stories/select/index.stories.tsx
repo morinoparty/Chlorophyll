@@ -44,7 +44,7 @@ const groups = createListCollection({
         { label: "森の鉄道株式会社", value: "mori-railway" },
         { label: "うみのみち交通", value: "umi-transit" },
         { label: "北部開拓鉄道", value: "north-pioneer" },
-        { label: "ずんだ急行", value: "zunda-express" },
+        { label: "もりもと急行", value: "morimoto-express" },
         { label: "山手トンネル連絡線", value: "yamate-tunnel", disabled: true },
     ],
 });
@@ -53,7 +53,7 @@ const groups = createListCollection({
 const regionalGroups = createListCollection({
     items: [
         { label: "森の鉄道株式会社", value: "mori-railway", region: "本島" },
-        { label: "ずんだ急行", value: "zunda-express", region: "本島" },
+        { label: "もりもと急行", value: "morimoto-express", region: "本島" },
         { label: "うみのみち交通", value: "umi-transit", region: "離島" },
         { label: "北部開拓鉄道", value: "north-pioneer", region: "新大陸" },
         { label: "山手トンネル連絡線", value: "yamate-tunnel", region: "新大陸" },
@@ -128,7 +128,7 @@ export const WithGroups: Story = {
                 <Select.Label>運営グループ</Select.Label>
                 <Select.Control>
                     <Select.Trigger>
-                        <Select.ValueText placeholder="地域から選ぶのだ" />
+                        <Select.ValueText placeholder="地域から選んでください" />
                         <Select.Indicator />
                     </Select.Trigger>
                 </Select.Control>
@@ -217,7 +217,7 @@ export const Invalid: Story = {
 
 // useState で値を制御する例。ClearTrigger で未選択に戻せる
 const ControlledExample = () => {
-    const [value, setValue] = useState<string[]>(["zunda-express"]);
+    const [value, setValue] = useState<string[]>(["morimoto-express"]);
     const selected = groups.items.find((item) => item.value === value[0]);
 
     return (

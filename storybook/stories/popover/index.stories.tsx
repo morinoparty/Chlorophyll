@@ -38,7 +38,7 @@ export const Default: Story = {
                     <Popover.Content>
                         <Popover.Arrow />
                         <Popover.Title>保護ブロック</Popover.Title>
-                        <Popover.Description>1 ブロックで 1 マス分の土地を守れるのだ。</Popover.Description>
+                        <Popover.Description>1 ブロックで 1 マス分の土地を保護できます。</Popover.Description>
                         <Popover.CloseTrigger />
                     </Popover.Content>
                 </Popover.Positioner>
@@ -63,7 +63,7 @@ export const Open: Story = {
                                 <PlayerAvatar playerId="f8b761ec-4a54-48eb-a040-c5604042bcc9" playerName="_NIKOMARU" />
                                 <Popover.Title>_NIKOMARU</Popover.Title>
                             </div>
-                            <Popover.Description>いまは森の街にいるのだ。</Popover.Description>
+                            <Popover.Description>いまは、もりもとにいるみたい。</Popover.Description>
                             <Popover.CloseTrigger />
                         </Popover.Content>
                     </Popover.Positioner>
@@ -87,7 +87,7 @@ export const Placement: Story = {
                             <Popover.Content>
                                 <Popover.Arrow />
                                 <Popover.Title>{placement}</Popover.Title>
-                                <Popover.Description>この向きに開くのだ。</Popover.Description>
+                                <Popover.Description>この向きに開きます。</Popover.Description>
                             </Popover.Content>
                         </Popover.Positioner>
                     </Portal>

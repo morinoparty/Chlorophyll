@@ -78,7 +78,7 @@ export const WithEllipsis: Story = {
                 </Breadcrumb.Item>
                 <Breadcrumb.Separator />
                 <Breadcrumb.Item>
-                    <Breadcrumb.Page>ずんだ駅</Breadcrumb.Page>
+                    <Breadcrumb.Page>もりもと駅</Breadcrumb.Page>
                 </Breadcrumb.Item>
             </Breadcrumb.List>
         </Breadcrumb.Root>
@@ -154,7 +154,7 @@ export const Narrow: Story = {
                     </Breadcrumb.Item>
                     <Breadcrumb.Separator />
                     <Breadcrumb.Item>
-                        <Breadcrumb.Page>ずんだ高原口駅前大通りターミナル</Breadcrumb.Page>
+                        <Breadcrumb.Page>もりもと中央広場前大通りターミナル</Breadcrumb.Page>
                     </Breadcrumb.Item>
                 </Breadcrumb.List>
             </Breadcrumb.Root>

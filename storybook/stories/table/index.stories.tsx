@@ -39,7 +39,7 @@ const STATUS_BADGE: Record<RailwayStatus, BadgeStatus> = {
 const railways: { name: string; stations: number; group: string; status: RailwayStatus }[] = [
     { name: "もりの本線", stations: 12, group: "もりの鉄道", status: "運行中" },
     { name: "うみの環状線", stations: 8, group: "うみの交通", status: "運行中" },
-    { name: "ずんだ高原線", stations: 5, group: "ずんだ開発", status: "建設中" },
+    { name: "もりもと高原線", stations: 5, group: "もりもと開発", status: "建設中" },
     { name: "ネザー連絡線", stations: 3, group: "もりの鉄道", status: "休止中" },
     { name: "エンド観光線", stations: 4, group: "エンド観光", status: "運行中" },
 ];
@@ -147,7 +147,7 @@ export const Empty: Story = {
             <Table.Root>
                 <RailwayHeader />
                 <Table.Body>
-                    <Table.Empty colSpan={4}>まだ路線が登録されていないのだ</Table.Empty>
+                    <Table.Empty colSpan={4}>まだ路線が登録されていません</Table.Empty>
                 </Table.Body>
             </Table.Root>
         </div>
@@ -183,7 +183,7 @@ const nowrapStyle = css({ whiteSpace: "nowrap" });
 
 // 駅ごとの詳細を並べた横に長い表
 const stations = [
-    { name: "もりの中央駅", line: "もりの本線", x: 128, y: 64, z: -256, opened: "2024-03-01", builder: "ずんだもん" },
+    { name: "もりの中央駅", line: "もりの本線", x: 128, y: 64, z: -256, opened: "2024-03-01", builder: "_NIKOMARU" },
     {
         name: "うみの見える丘駅",
         line: "うみの環状線",
@@ -191,10 +191,18 @@ const stations = [
         y: 72,
         z: 1024,
         opened: "2024-06-15",
-        builder: "めたん",
+        builder: "Chocolatt",
     },
-    { name: "ずんだ高原駅", line: "ずんだ高原線", x: 2048, y: 110, z: 512, opened: "2025-01-20", builder: "つむぎ" },
-    { name: "ネザー連絡駅", line: "ネザー連絡線", x: 16, y: 40, z: -32, opened: "2025-04-08", builder: "ずんだもん" },
+    {
+        name: "もりもと高原駅",
+        line: "もりもと高原線",
+        x: 2048,
+        y: 110,
+        z: 512,
+        opened: "2025-01-20",
+        builder: "rin_kai",
+    },
+    { name: "ネザー連絡駅", line: "ネザー連絡線", x: 16, y: 40, z: -32, opened: "2025-04-08", builder: "_NIKOMARU" },
 ];
 
 // 横スクロールの様子を見せるために親幅を 480px に絞る(狭い画面では画面幅まで縮む)

@@ -17,9 +17,9 @@ type Story = StoryObj<typeof Accordion>;
 const PANEL_WIDTH = 400;
 
 const items = [
-    { value: "send", title: "誰かに送る", body: "送りたい相手を選んで、ずんだもちを送れるのだ。" },
-    { value: "record", title: "口座の記録", body: "これまでの入出金の履歴をまとめて確認できるのだ。" },
-    { value: "save", title: "貯める", body: "毎月こつこつ貯金して、目標額を目指せるのだ。" },
+    { value: "send", title: "誰かに送る", body: "送りたい相手を選んで、どんぐりを送れます。" },
+    { value: "record", title: "口座の記録", body: "これまでの入出金の履歴をまとめて確認できます。" },
+    { value: "save", title: "貯める", body: "毎日こつこつ貯めて、目標額を目指しましょう！" },
 ];
 
 export const Default: Story = {

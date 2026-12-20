@@ -120,7 +120,7 @@ export const Invalid: Story = {
                     <Items />
                 </RadioGroup.Root>
                 <p id="train-type-error" className={errorStyle}>
-                    種別を選ぶのだ
+                    種別を選んでください
                 </p>
             </div>
         </Form>

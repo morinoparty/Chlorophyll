@@ -58,10 +58,10 @@ export const Default: Story = {
     render: (args) => (
         <div className={styles.panel} style={{ width: PANEL_WIDTH }}>
             <p className={styles.paragraph}>
-                もりのパーティーは、みんなで街づくりや鉄道の敷設を楽しむ Minecraft サーバーなのだ。
+                もりのパーティは、みんなで街づくりや鉄道の敷設を楽しむ、Minecraft を中心としたコミュニティです。
             </p>
             <Separator {...args} />
-            <p className={styles.paragraph}>森林鉄道の新しい駅が開業したので、ぜひ遊びに来てほしいのだ。</p>
+            <p className={styles.paragraph}>森林鉄道の新しい駅が開業しました！ぜひ遊びに来てくださいね！</p>
         </div>
     ),
 };
@@ -93,9 +93,9 @@ export const Semantic: Story = {
         <div className={styles.stack}>
             <div className={styles.panel} style={{ width: PANEL_WIDTH }}>
                 <span className={styles.caption}>横線 (role="separator")</span>
-                <p className={styles.paragraph}>森林鉄道の路線図なのだ。</p>
+                <p className={styles.paragraph}>森林鉄道の路線図です。</p>
                 <Separator {...args} orientation="horizontal" />
-                <p className={styles.paragraph}>海岸線の路線図なのだ。</p>
+                <p className={styles.paragraph}>海岸線の路線図です。</p>
             </div>
             <div className={styles.toolbar}>
                 <span className={styles.caption}>縦線 (aria-orientation="vertical")</span>

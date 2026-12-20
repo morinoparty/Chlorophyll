@@ -91,7 +91,7 @@ async function loadSemanticTokens() {
     const { config } = await loadConfig({ cwd: ROOT });
     const semanticPaths = new Set(collectTokenPaths(config.theme?.semanticTokens?.colors, ["colors"]));
     if (semanticPaths.size === 0) {
-        throw new Error("panda config に colors のセマンティックトークンが見つからないのだ");
+        throw new Error("panda config に colors のセマンティックトークンが見つかりません");
     }
     const baseValues = new Map(
         designSystem.values.filter((entry) => !entry.condition && !entry.theme).map((e) => [e.token, e.value]),
