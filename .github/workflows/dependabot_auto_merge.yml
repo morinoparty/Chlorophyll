@@ -237,7 +237,7 @@ jobs:
         if: github.event_name == 'workflow_run'
         # GITHUB_TOKEN でのマージは push のワークフローを起動せず、.github/workflows を変える PR もマージできない。
         # そのため、マージは GitHub App (moripa-morinoco) のトークンで、このリポジトリだけに絞って行う
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.MORINOPARTY_MERGE_APP_CLIENT_ID }}
           private-key: ${{ secrets.MORINOPARTY_MERGE_APP_PRIVATE_KEY }}

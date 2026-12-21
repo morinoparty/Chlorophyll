@@ -17,6 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # v7 は token 入力 (既定値 github.token) を使うので GITHUB_TOKEN の env は不要
-      - uses: release-drafter/release-drafter@v7
+      - uses: release-drafter/release-drafter@v8
         with:
           config-name: release-drafter.yml
