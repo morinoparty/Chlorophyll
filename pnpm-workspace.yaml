@@ -19,6 +19,9 @@ overrides:
   # Dependabot のセキュリティアラート対策。親パッケージの最新版がまだ古いメジャーを要求しているため上書きする
   # svgo 4.1.0 (最新) が css-what ^7 を要求する。css-what 8.1.0 で修正
   css-what@<8.1.0: ^8.1.0
+  # svgo 4.1.0 (最新) が要求する css-select ^6 は、脆弱な domutils ^3 に依存する (domutils 4.1.0 で修正)。
+  # domutils 4 は css-select 6 の既定 adapter が使う isTag などを削除したため、4 系に対応した css-select 7 に上げる
+  svgo>css-select: ^7.0.0
 
 peerDependencyRules:
   # vite-plus-core の版番号は各プラグインの peer 範囲 (vite ^8 など) に一致しないため許可する
