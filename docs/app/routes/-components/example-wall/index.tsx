@@ -30,6 +30,13 @@ const PLAYERS = {
     tutu: { playerId: "610fa9d7-4607-4d47-83fd-360f76192723", playerName: "tututututu201" },
 } as const;
 
+// プレイヤー画像は外部サービスに問い合わせず、docs/public/players に置いたものを使う。
+// プレイヤーを追加するときは avatar/<uuid>.png(96px)も追加し、SkinViewer に出すなら skin/<uuid>.png も追加する
+const PLAYER_IMAGES = {
+    avatarUrl: (playerId: string) => `/players/avatar/${playerId}.png`,
+    skinUrl: (playerId: string) => `/players/skin/${playerId}.png`,
+};
+
 // プレイ中の帯に並べるプレイヤー
 const ONLINE_PLAYERS = [
     ...Object.values(PLAYERS),
@@ -546,7 +553,7 @@ export function ExampleWall() {
 
     return (
         // MinecraftItem のモデルとテクスチャは、docs に同梱している Storybook のアセットを使う
-        <MinecraftProvider assets="/storybook/minecraft-assets">
+        <MinecraftProvider assets="/storybook/minecraft-assets" config={PLAYER_IMAGES}>
             <section className={styles.viewport} aria-label="コンポーネントの例">
                 <div className={styles.wall}>
                     <div className={styles.column}>
