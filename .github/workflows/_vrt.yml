@@ -3,16 +3,14 @@ name: Visual Regression Test
 # Vitest のブラウザモード (@storybook/addon-vitest) で各 story を撮影し、toMatchScreenshot で main のベースラインと比較する。
 # 撮影は CPU (SwiftShader) 律速なので、ストーリーのファイルを matrix で分割してランナーを増やし並列化する。
 # - mode: compare  (PR)   main の最新ベースラインと比較し、差分をレポートとして R2 に置く
-# - mode: baseline (main) 参照画像を作り直し、空白や失敗が無いことを確かめてからベースラインとして公開する
+# - mode: baseline (main) 参照画像を作り直し、空白や失敗が無いことを確かめてからベースラインとして残す
 #
 # 比較に使うベースラインは、main の VRT Baseline が残した Actions のアーティファクト (baseline-images) から取る。
 # 読み取り専用の GITHUB_TOKEN だけで取れるので、secret の無い Dependabot の PR も同じ経路で比較できる。
-# R2 の公開 URL (r2.dev) はファイル数が多いとレート制限に掛かり、ファイルの一覧も取れないため使わない。
+# R2 のバケットはオブジェクトをアップロードから 3 日で消すため、ベースラインは R2 に置かない。
 #
-# レポートから参照する画像の置き場は R2 (S3 互換) の chlorophyll/vrt/vitest/ 配下:
-#   baselines/<commit>/<viewport>/<storyId>.png   main の各コミットのベースライン
-#   baselines/latest                                最新ベースラインのコミット
-#   reports/<PR 番号>/<run_id>-<attempt>/          PR ごとの差分レポート (index.html)
+# R2 (S3 互換) に置くのは PR ごとの差分レポートだけで、変更前の画像もレポートに含める:
+#   chlorophyll/vrt/vitest/reports/<PR 番号>/<run_id>-<attempt>/index.html
 on:
   workflow_call:
     inputs:
@@ -43,7 +41,7 @@ env:
   AWS_REGION: ${{ secrets.MORINOPARTY_CI_AWS_REGION }}
   S3_UPLOAD_BUCKET: ${{ secrets.MORINOPARTY_CI_S3_UPLOAD_BUCKET }}
   S3_ENDPOINT: ${{ secrets.MORINOPARTY_CI_S3_ENDPOINT }}
-  # 公開ベース URL (例: https://pub-xxx.r2.dev、末尾スラッシュなし)。レポートと参照画像の URL の組み立てに使う
+  # 公開ベース URL (例: https://pub-xxx.r2.dev、末尾スラッシュなし)。レポートの URL の組み立てに使う
   S3_PUBLIC_URL: ${{ secrets.MORINOPARTY_CI_S3_PUBLIC_URL }}
   VRT_PREFIX: chlorophyll/vrt/vitest
   SHARD_TOTAL: 3
@@ -193,7 +191,7 @@ jobs:
   # PR: 全シャードの結果をまとめ、レポートを R2 に置いて件数を pr-check の統合コメントに渡す
   report:
     if: ${{ inputs.mode == 'compare' && !cancelled() }}
-    needs: capture
+    needs: [baseline, capture]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -218,6 +216,13 @@ jobs:
           path: storybook/.vrt
           merge-multiple: true
 
+      # 変更前の画像 (.vrt/reference) をレポートに入れるため、比較に使ったベースラインも重ねる
+      - uses: actions/download-artifact@v8
+        if: needs.baseline.outputs.available == 'true'
+        with:
+          name: baseline-for-compare
+          path: storybook/.vrt
+
       - name: Build report
         id: report
         working-directory: storybook
@@ -226,10 +231,6 @@ jobs:
         run: |
           if [ -n "$S3_PUBLIC_URL" ]; then
             export VRT_REPORT_URL="${S3_PUBLIC_URL%/}/$REPORT_PATH"
-            if [ -f .vrt/baseline-commit.txt ]; then
-              commit="$(tr -d '[:space:]' < .vrt/baseline-commit.txt)"
-              export VRT_BASELINE_URL="${S3_PUBLIC_URL%/}/$VRT_PREFIX/baselines/$commit"
-            fi
           fi
           node scripts/vrt-report.mjs
           cat .vrt/summary.md >> "$GITHUB_STEP_SUMMARY"
@@ -247,9 +248,9 @@ jobs:
           aws s3 cp --recursive --only-show-errors --endpoint-url "$S3_ENDPOINT" .vrt/report "s3://$S3_UPLOAD_BUCKET/$REPORT_PATH/"
           echo "report_path=$REPORT_PATH" >> "$GITHUB_OUTPUT"
 
-  # main: 全シャードの参照画像をこのコミットのベースラインとして公開し、latest を差し替える
-  # (どれかのシャードが失敗したときは動かず、前回のベースラインが残る)。
-  # main 以外で手動実行したときは、撮影と検査だけを行い公開しない
+  # main: 全シャードの参照画像を、このコミットのベースラインとして 1 つのアーティファクトに残す
+  # (どれかのシャードが失敗したときは動かず、前回のベースラインが使われ続ける)。
+  # main 以外で手動実行したときのアーティファクトは、比較する側が main の実行だけを探すため使われない
   publish:
     if: ${{ !cancelled() && inputs.mode == 'baseline' && needs.capture.result == 'success' }}
     needs: capture
@@ -270,23 +271,3 @@ jobs:
           path: vrt/reference
           if-no-files-found: error
           retention-days: 90
-
-      - name: Publish baseline
-        if: github.ref == 'refs/heads/main'
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.MORINOPARTY_CI_AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.MORINOPARTY_CI_AWS_SECRET_ACCESS_KEY }}
-        run: |
-          # secret が空のまま進むと誤ったバケットや URL を使ってしまうため、ここで止める
-          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION S3_ENDPOINT S3_UPLOAD_BUCKET; do
-            if [ -z "${!name}" ]; then
-              echo "::error::$name is empty (check the MORINOPARTY_CI_* organization secrets)"
-              exit 1
-            fi
-          done
-
-          count="$(find vrt/reference -name '*.png' | wc -l)"
-          aws s3 cp --recursive --only-show-errors --endpoint-url "$S3_ENDPOINT" vrt/reference "s3://$S3_UPLOAD_BUCKET/$VRT_PREFIX/baselines/$GITHUB_SHA/"
-          echo "$GITHUB_SHA" > latest
-          aws s3 cp --only-show-errors --endpoint-url "$S3_ENDPOINT" latest "s3://$S3_UPLOAD_BUCKET/$VRT_PREFIX/baselines/latest"
-          echo "Published $count reference screenshots as the baseline of $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

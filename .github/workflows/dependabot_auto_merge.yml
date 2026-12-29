@@ -112,46 +112,56 @@ jobs:
         if: steps.target.outputs.pr != ''
         continue-on-error: true
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.MORINOPARTY_CI_AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.MORINOPARTY_CI_AWS_SECRET_ACCESS_KEY }}
           REPORT_PATH: ${{ env.VRT_PREFIX }}/reports/${{ steps.target.outputs.pr }}/${{ env.RUN_ID }}-${{ steps.target.outputs.attempt }}
         run: |
           set -euo pipefail
           mkdir -p "$WORK_DIR/.vrt/results" "$WORK_DIR/.vrt/diff"
           cd "$WORK_DIR"
 
-          # 各シャードの最新のアーティファクトを取り、使うファイルだけを決まった場所に移す
-          artifacts="$(gh api "repos/${GH_REPO}/actions/runs/${RUN_ID}/artifacts?per_page=100")"
-          for shard in 1 2 3; do
-            read -r id size < <(jq -r --arg name "vrt-$shard" \
-              '[.artifacts[] | select(.name == $name and (.expired | not))] | sort_by(.created_at) | last | "\(.id) \(.size_in_bytes)"' <<< "$artifacts")
+          # 実行 $1 の最新のアーティファクト $2 を、大きさと中身を確かめて $3 に展開する
+          fetch_artifact() {
+            local run="$1" name="$2" dir="$3" id size unpacked
+            read -r id size < <(gh api "repos/${GH_REPO}/actions/runs/$run/artifacts?per_page=100" | jq -r --arg name "$name" \
+              '[.artifacts[] | select(.name == $name and (.expired | not))] | sort_by(.created_at) | last | "\(.id) \(.size_in_bytes)"')
             if ! [[ "$id" =~ ^[0-9]+$ ]] || [ "$size" -gt $((200 * 1024 * 1024)) ]; then
-              echo "::error::アーティファクト vrt-$shard が無いか、大きすぎます"
+              echo "::error::アーティファクト $name が無いか、大きすぎます"
               exit 1
             fi
-            gh api "repos/${GH_REPO}/actions/artifacts/$id/zip" > "$shard.zip"
-            unpacked="$(unzip -l "$shard.zip" | awk 'END { print $1 }')"
+            gh api "repos/${GH_REPO}/actions/artifacts/$id/zip" > "$dir.zip"
+            unpacked="$(unzip -l "$dir.zip" | awk 'END { print $1 }')"
             if [ "$unpacked" -gt $((500 * 1024 * 1024)) ]; then
-              echo "::error::アーティファクト vrt-$shard の展開後のサイズが大きすぎます"
+              echo "::error::アーティファクト $name の展開後のサイズが大きすぎます"
               exit 1
             fi
-            unzip -q "$shard.zip" -d "shard-$shard"
-            if [ -n "$(find "shard-$shard" -type l)" ]; then
-              echo "::error::アーティファクト vrt-$shard にシンボリックリンクがあります"
+            unzip -q "$dir.zip" -d "$dir"
+            if [ -n "$(find "$dir" -type l)" ]; then
+              echo "::error::アーティファクト $name にシンボリックリンクがあります"
               exit 1
             fi
+          }
+
+          # 各シャードの結果から、使うファイルだけを決まった場所に移す
+          for shard in 1 2 3; do
+            fetch_artifact "$RUN_ID" "vrt-$shard" "shard-$shard"
             mv "shard-$shard/results/shard-$shard.json" .vrt/results/
             if [ -d "shard-$shard/diff" ]; then cp -r "shard-$shard/diff/." .vrt/diff/; fi
           done
 
-          # 比べた相手のベースラインはアーティファクトからは commit だけを読み、画像の一覧は main だけが書き込む R2 から取る。
-          # 一覧が空なら「比較していない」として扱う
+          # 比べた相手のベースラインは、PR のアーティファクトからは commit だけを読み、画像とその一覧は
+          # その commit で成功した main の VRT Baseline の実行から取る (R2 のオブジェクトは 3 日で消えるため使わない)。
+          # PR の実行が作ったものを信用しないよう、このリポジトリの main への push か手動実行だけに絞る
+          # (fork の main からの PR も head_branch は main になるため、ブランチ名だけでは足りない)。
+          # 実行が見つからなければ一覧を作らず、「比較していない」として扱う
           commit="$(head -c 100 shard-1/baseline-commit.txt 2> /dev/null | tr -d '[:space:]' || true)"
           if [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
-            prefix="$VRT_PREFIX/baselines/$commit/"
-            aws s3api list-objects-v2 --endpoint-url "$S3_ENDPOINT" --bucket "$S3_UPLOAD_BUCKET" --prefix "$prefix" --output json \
-              | jq -r --arg prefix "$prefix" '.Contents // [] | .[].Key | ltrimstr($prefix) | select(endswith(".png"))' > .vrt/baseline-files.txt
-            export VRT_BASELINE_URL="${S3_PUBLIC_URL%/}/${prefix%/}"
+            baseline_run="$(gh api "repos/${GH_REPO}/actions/workflows/vrt-baseline.yml/runs?head_sha=$commit&branch=main&status=success&per_page=100" \
+              | jq -r --arg repo "$GH_REPO" --arg sha "$commit" \
+                '[.workflow_runs[] | select((.event == "push" or .event == "workflow_dispatch") and .head_branch == "main" and .head_sha == $sha and .head_repository.full_name == $repo)][0].id // empty')"
+            if [ -n "$baseline_run" ]; then
+              fetch_artifact "$baseline_run" baseline-images baseline
+              mv baseline .vrt/reference
+              (cd .vrt/reference && find . -name '*.png' | sed 's|^\./||' | sort) > .vrt/baseline-files.txt
+            fi
           fi
 
           export VRT_REPORT_URL="${S3_PUBLIC_URL%/}/$REPORT_PATH"
