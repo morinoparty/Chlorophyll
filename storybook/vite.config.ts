@@ -10,7 +10,7 @@ const VRT_VIEWPORTS = [
     { name: "mobile", width: 375, height: 812 },
 ];
 
-// VRT の画像置き場 (CI ではベースラインを R2 から .vrt/reference に戻し、差分を .vrt/diff に書き出す)
+// VRT の画像置き場 (CI ではベースラインを Actions のアーティファクトから .vrt/reference に戻し、差分を .vrt/diff に書き出す)
 const VRT_DIR = `${import.meta.dirname}/.vrt`;
 
 // ビューポートごとに 1 つの Vitest プロジェクトを作り、各 story を撮影してベースラインと比較する

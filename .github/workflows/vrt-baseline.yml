@@ -13,7 +13,7 @@ on:
       - 'pnpm-lock.yaml'
       - '.github/workflows/_vrt.yml'
       - '.github/workflows/vrt-baseline.yml'
-  # アーティファクトが期限切れ (90 日) になったときに作り直す。main 以外で実行すると、撮影と検査だけを行い公開しない
+  # アーティファクトが期限切れ (90 日) になったときに作り直す。main 以外で実行したものは PR の比較に使われない
   workflow_dispatch:
 
 permissions:
