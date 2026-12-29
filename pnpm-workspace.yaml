@@ -3,10 +3,11 @@ packages:
   - "docs"
   - "storybook"
 
-# Vite+ のバージョンはここで一元管理する
+# Vite+ のバージョンはここで一元管理する。vite は、その vite-plus が依存する vite-plus-core の版に揃える
+# (版番号は vite-plus と別体系)。Dependabot は npm: の別名を更新しないため、vite-plus を上げる PR で手で直す
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@1.5.1
-  vite-plus: 1.11.1
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vite-plus: 1.12.0
 
 # pnpm 11 以降は package.json の "pnpm" 欄を読まないため、ここに移した
 overrides:
@@ -49,16 +50,16 @@ minimumReleaseAge: 4320
 
 # 公開直後の Vite+ を入れられるよう、pnpm の公開待ち期間から除外する
 minimumReleaseAgeExclude:
-  - "@voidzero-dev/vite-plus-core@1.5.1"
-  - "@voidzero-dev/vite-plus-darwin-arm64@1.5.1"
-  - "@voidzero-dev/vite-plus-darwin-x64@1.5.1"
-  - "@voidzero-dev/vite-plus-linux-arm64-gnu@1.5.1"
-  - "@voidzero-dev/vite-plus-linux-arm64-musl@1.5.1"
-  - "@voidzero-dev/vite-plus-linux-x64-gnu@1.5.1"
-  - "@voidzero-dev/vite-plus-linux-x64-musl@1.5.1"
-  - "@voidzero-dev/vite-plus-win32-arm64-msvc@1.5.1"
-  - "@voidzero-dev/vite-plus-win32-x64-msvc@1.5.1"
-  - vite-plus@1.5.1
+  - "@voidzero-dev/vite-plus-core@8.4.5000"
+  - "@voidzero-dev/vite-plus-darwin-arm64@1.12.0"
+  - "@voidzero-dev/vite-plus-darwin-x64@1.12.0"
+  - "@voidzero-dev/vite-plus-linux-arm64-gnu@1.12.0"
+  - "@voidzero-dev/vite-plus-linux-arm64-musl@1.12.0"
+  - "@voidzero-dev/vite-plus-linux-x64-gnu@1.12.0"
+  - "@voidzero-dev/vite-plus-linux-x64-musl@1.12.0"
+  - "@voidzero-dev/vite-plus-win32-arm64-msvc@1.12.0"
+  - "@voidzero-dev/vite-plus-win32-x64-msvc@1.12.0"
+  - vite-plus@1.12.0
   - fumadocs-core@16.19.7
   - fumadocs-ui@16.19.7
   - fumadocs-mdx@16.1.1
