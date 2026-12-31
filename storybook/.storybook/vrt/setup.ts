@@ -77,6 +77,10 @@ const reloadFontStylesheets = () =>
                         failedStylesheets.push(reloaded.href);
                         resolve();
                     };
+                    // TEMPORARY fault injection: the font stylesheets of the badge stories never load
+                    if (expect.getState().testPath?.includes("/badge/")) {
+                        reloaded.href = reloaded.href.replace(".css", "-missing.css");
+                    }
                     link.replaceWith(reloaded);
                 }),
         ),

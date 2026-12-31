@@ -108,6 +108,8 @@ type FontResponse = { contentType: string; body: Buffer };
 const fetchFont = async (url: string): Promise<FontResponse> => {
     for (let attempt = 1; ; attempt++) {
         try {
+            // TEMPORARY fault injection: every first attempt fails, and Bold subset 108 never loads
+            if (attempt === 1 || /-Bold-.*-108\.woff2$/.test(url)) throw new Error("injected failure");
             const response = await fetch(url, { signal: AbortSignal.timeout(FONT_FETCH_TIMEOUT_MS) });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             return {
