@@ -61,13 +61,52 @@ const waitForImages = async () => {
     return failed.filter((src) => src?.startsWith("http"));
 };
 
+// 読み込めなかったフォントの CSS。CSS が無いと document.fonts に何も登録されず、フォントの失敗として検出できない
+const failedStylesheets: string[] = [];
+
+// preview-head.html のフォントの CSS はページと同時に読み込まれ、vrtMockNetwork のルート登録に間に合わないことがある。
+// 再試行付きのルートを必ず通るよう、登録後に読み込み直す
+const reloadFontStylesheets = () =>
+    Promise.all(
+        [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href^="https://"]')].map(
+            (link) =>
+                new Promise<void>((resolve) => {
+                    const reloaded = link.cloneNode() as HTMLLinkElement;
+                    reloaded.onload = () => resolve();
+                    reloaded.onerror = () => {
+                        failedStylesheets.push(reloaded.href);
+                        resolve();
+                    };
+                    link.replaceWith(reloaded);
+                }),
+        ),
+    );
+
+// フォントの読み込みを待つ。読み込みはレイアウトの後に始まるため、1 フレーム進めても
+// 新しい読み込みが無いところまで繰り返す
+const waitForFonts = async () => {
+    do {
+        await document.fonts.ready;
+        await nextFrame();
+    } while (document.fonts.status === "loading");
+};
+
+const findMissingFonts = () => [
+    ...failedStylesheets.map((href) => `font stylesheet could not be loaded: ${href}`),
+    ...[...document.fonts]
+        .filter((font) => font.status === "error")
+        .map((font) => `font could not be loaded: ${font.family} ${font.weight}`),
+];
+
+const throwIfMissing = (missing: string[]) => {
+    if (missing.length > 0) throw new Error(`Rendered with missing content: ${missing.join(", ")}`);
+};
+
 // 描画が終わった後で、何かが欠けたまま表示されていないかを調べる
 const findMissingContent = (failedImages: (string | undefined)[]) => [
     ...getFailedRenders(),
     ...failedImages.map((src) => `image could not be loaded: ${src}`),
-    ...[...document.fonts]
-        .filter((font) => font.status === "error")
-        .map((font) => `font could not be loaded: ${font.family}`),
+    ...findMissingFonts(),
     // WebGL のコンテキストは同時に持てる数に上限があり、超えると古い canvas から空白になる
     ...[...document.querySelectorAll("canvas")]
         .filter((canvas) => canvas.getContext("webgl2")?.isContextLost())
@@ -75,8 +114,9 @@ const findMissingContent = (failedImages: (string | undefined)[]) => [
 ];
 
 beforeAll(async () => {
-    // スキンや画像のリクエストを決定的な画像で応答させる
+    // スキンや画像のリクエストを決定的な画像で応答させ、フォントは再試行付きで取得する
     await commands.vrtMockNetwork();
+    await reloadFontStylesheets();
 
     const style = document.createElement("style");
     style.textContent = DISABLE_ANIMATION_CSS;
@@ -101,10 +141,11 @@ afterEach(async ({ task }) => {
     // Menu / Tooltip などは Portal で body 直下に出るため、ページ全体 (html 要素) を撮る
     await waitForRenders();
     const failedImages = await waitForImages();
-    await document.fonts.ready;
-    // 欠けたものがあっても先に比較し、PR では差分の画像をレポートに載せる。
+    await waitForFonts();
+    // 代替フォントで描いた画面は story の差分ではないので、比較せずにエラーにする
+    throwIfMissing(findMissingFonts());
+    // フォント以外に欠けたものがあっても先に比較し、PR では差分の画像をレポートに載せる。
     // 比較が通っても、欠けたままの画像をベースラインにしないようエラーにする
     await expect(page.elementLocator(document.documentElement)).toMatchScreenshot(storyId);
-    const missing = findMissingContent(failedImages);
-    if (missing.length > 0) throw new Error(`Rendered with missing content: ${missing.join(", ")}`);
+    throwIfMissing(findMissingContent(failedImages));
 });

@@ -28,8 +28,8 @@ const vrtProject = (viewport: (typeof VRT_VIEWPORTS)[number]) => ({
         // 並列数を抑え、安定した画像が得られるまでの待ち時間 (toMatchScreenshot の timeout) を長めに取る
         maxWorkers: 2,
         testTimeout: 60_000,
-        // 描画の完了待ちと撮影は afterEach で行う。両方の上限 (20 秒 + 30 秒) より長くする
-        hookTimeout: 60_000,
+        // 描画の完了待ち、フォントの取得の再試行、撮影は afterEach で行う。すべての上限 (20 秒 + 18 秒 + 30 秒) より長くする
+        hookTimeout: 90_000,
         browser: {
             enabled: true,
             headless: true,
