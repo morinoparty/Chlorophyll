@@ -1,6 +1,7 @@
 // VRT 用のブラウザコマンド (Node 側で Playwright を操作する)。
 // Vitest のブラウザモードではページ内からリクエストを横取りできないため、
 // setup ファイルから commands.vrtMockNetwork() を呼んで BrowserContext にルートを登録する。
+import { setTimeout } from "node:timers/promises";
 import { deflateSync } from "node:zlib";
 import type { BrowserContext } from "playwright";
 import type { BrowserCommand } from "vitest/node";
@@ -96,6 +97,46 @@ const deterministicSkin = (url: string) => {
     ]);
 };
 
+// Web フォントの CSS と本体。見た目を本番と揃えるため、代わりの画像のような模造品にはせず本物を配る
+const FONT_PATTERN =
+    /^https:\/\/(shogo82148\.github\.io\/genjyuugothic-subsets|api\.fontshare\.com|cdn\.fontshare\.com)\//;
+const FONT_FETCH_ATTEMPTS = 3;
+const FONT_FETCH_TIMEOUT_MS = 5_000;
+
+type FontResponse = { contentType: string; body: Buffer };
+
+const fetchFont = async (url: string): Promise<FontResponse> => {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            const response = await fetch(url, { signal: AbortSignal.timeout(FONT_FETCH_TIMEOUT_MS) });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return {
+                contentType: response.headers.get("content-type") ?? "application/octet-stream",
+                body: Buffer.from(await response.arrayBuffer()),
+            };
+        } catch (error) {
+            // ブラウザ側には失敗の理由が渡らないので、ここでログに残す
+            console.log(`[vrt] font request failed (${attempt}/${FONT_FETCH_ATTEMPTS}): ${url}`, error);
+            if (attempt === FONT_FETCH_ATTEMPTS) throw error;
+            await setTimeout(attempt * 1_000);
+        }
+    }
+};
+
+// ルートを登録するとブラウザの HTTP キャッシュが無効になり、テストファイルごとに同じフォントを取り直してしまう。
+// 1 回の実行で同じ URL を 1 度だけ取得するよう、Node 側に残す
+const fontCache = new Map<string, Promise<FontResponse>>();
+
+const loadFont = (url: string) => {
+    const cached = fontCache.get(url);
+    if (cached) return cached;
+    const response = fetchFont(url);
+    fontCache.set(url, response);
+    // 失敗は残さず、次のテストファイルで取り直す
+    response.catch(() => fontCache.delete(url));
+    return response;
+};
+
 // ルートは BrowserContext ごとに 1 回だけ登録する (テストファイルごとに setup が走るため)
 const mockedContexts = new WeakSet<object>();
 
@@ -122,4 +163,10 @@ export const vrtMockNetwork: BrowserCommand<[]> = async (ctx) => {
             body: deterministicThumbnail(route.request().url()),
         }),
     );
+    await context.route(FONT_PATTERN, async (route) => {
+        const font = await loadFont(route.request().url()).catch(() => undefined);
+        // 取得できなければ読み込みの失敗として伝え、setup.ts がその story をエラーにする
+        if (!font) return route.abort();
+        await route.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, ...font });
+    });
 };
